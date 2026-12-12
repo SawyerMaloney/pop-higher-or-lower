@@ -6,7 +6,8 @@ saved as high scores.
 
 **Status: playable.** The dataset, FastAPI backend, React frontend,
 database/service/DAO layers, and scores/game APIs are in place. Country
-CRUD pages and the leaderboard page are not built yet.
+CRUD pages and a separate leaderboard page are not built yet (top scores
+appear in the game-over overlay).
 
 ## What's built
 
@@ -31,12 +32,15 @@ CRUD pages and the leaderboard page are not built yet.
 - **Service layer** (`app/services.py`) — `record_game_over` (atomic
   player+score write) and `get_leaderboard`; game logic (`start_game`,
   server-side guess validation with replacement-country draws).
-- **Game** (`frontend/src/App.tsx`, `app/routers/game.py`) — home screen
-  shows two countries; pick the higher-population one. The server reveals
+- **Game** (`frontend/src/App.tsx`, `app/routers/game.py`) — full-viewport
+  play surface on both mobile and desktop: two flag tiles fill the screen
+  (side-by-side on landscape, stacked on portrait) under a slim
+  title/score HUD; pick the higher-population one. The server reveals
   both populations after each guess, the country on screen the longest is
   replaced by a new country (ties go to the loser), so no country can stay
-  indefinitely, and a wrong guess ends the game and prompts for a name to
-  save the streak via `POST /api/scores/game-over`.
+  indefinitely, and a wrong guess ends the game with an overlay holding the
+  name entry (`POST /api/scores/game-over`), the top-10 leaderboard
+  (`GET /api/scores/top`, refreshed after a save), and Play Again.
 - **Countries table** — seeded from `countries.json` on startup when empty
   (`app/seed.py`).
 
@@ -130,4 +134,4 @@ AGENTS.md            recorded design decisions
 ## Planned next
 
 - Country CRUD pages (with flag upload)
-- A `/scores` leaderboard page (the JSON API at `/api/scores/top` exists)
+- A separate `/scores` leaderboard page (the game-over overlay has the top-10 list)
