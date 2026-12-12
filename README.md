@@ -36,6 +36,19 @@ Then visit http://127.0.0.1:8000/. The SQLite file `app.db` is created at
 the project root on first startup; set `DATABASE_URL` to override the
 location.
 
+## Tests
+
+```bash
+.venv/bin/python -m pip install -r requirements-dev.txt
+.venv/bin/python -m pytest -q
+```
+
+Tests cover the DAO (`tests/test_dao.py`), service layer
+(`tests/test_services.py`), and scores API (`tests/test_scores_api.py`).
+Fixtures in `tests/conftest.py` give every test a fresh SQLite file in a
+temp directory (via `tmp_path`) and override the `get_db` dependency, so
+tests never touch the real `app.db`.
+
 ## Dataset
 
 `countries.json` maps each country name to its population and flag path:
@@ -68,11 +81,15 @@ python3 build_countries.py
 
 ```
 app/
-  main.py            FastAPI app, lifespan (init_db), GET /
+  main.py            FastAPI app, lifespan (init_db), GET /, router wiring
   db.py              engine/session/Base/get_db/init_db
   models.py          Player, Score tables
   dao.py             data-access functions (flush-only)
+  services.py        record_game_over, get_leaderboard (owns transactions)
+  schemas.py         Pydantic request/response models
+  routers/           scores.py — POST /api/scores/game-over, GET /api/scores/top
   templates/         Jinja templates
+tests/               pytest suite (fresh temp SQLite DB per test)
 countries.json       206-country dataset
 flags/               206 SVG flags
 build_countries.py   dataset builder (World Bank + flagcdn)
@@ -84,4 +101,5 @@ AGENTS.md            recorded design decisions
 - `countries` table + seeding from `countries.json`
 - CRUD pages for countries (with flag upload)
 - The higher/lower game itself, with server-side guess validation
-- High-score entry at game over and a `/scores` leaderboard page
+- High-score entry at game over in the UI and a `/scores` leaderboard page
+  (the JSON API at `/api/scores/top` already exists)
