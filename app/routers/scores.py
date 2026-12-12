@@ -12,7 +12,9 @@ router = APIRouter(prefix="/api/scores", tags=["scores"])
 def record_game_over(payload: ScoreCreate, db: Session = Depends(get_db)):
     """Save a finished game's streak (creating the player if new)."""
     try:
-        return services.record_game_over(db, payload.player_name, payload.streak)
+        return services.record_game_over(
+            db, payload.player_name, payload.streak, session_id=payload.session_id
+        )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 

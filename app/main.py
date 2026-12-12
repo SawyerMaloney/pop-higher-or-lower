@@ -10,7 +10,9 @@ from sqlalchemy.orm import Session
 from app import services
 from app.db import SessionLocal, get_db, init_db
 from app.routers.game import router as game_router
+from app.routers.internal import router as internal_router
 from app.routers.scores import router as scores_router
+from app.routers.telemetry import router as telemetry_router
 from app.seed import seed_countries_if_empty
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -32,6 +34,8 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="pop-higher-or-lower", lifespan=lifespan)
 app.include_router(scores_router)
 app.include_router(game_router)
+app.include_router(telemetry_router)
+app.include_router(internal_router)
 app.mount("/flags", StaticFiles(directory=PROJECT_ROOT / "flags"), name="flags")
 # Production frontend build (frontend/dist) is served by the backend;
 # in development Vite serves it instead and proxies /api + /flags here.
