@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { makeGuess, saveScore, startGame } from "./api/client";
-import type { CountryPublic } from "./api/client";
+import { getTopScores, makeGuess, saveScore, startGame } from "./api/client";
+import type { CountryPublic, ScoreRead } from "./api/client";
 
 interface Slot {
   country: CountryPublic;
   roundsOnScreen: number;
   revealedPopulation: number | null;
   outcome: "winner" | "loser" | null;
+  selected: boolean;
 }
 
 const freshSlot = (country: CountryPublic): Slot => ({
@@ -15,6 +16,7 @@ const freshSlot = (country: CountryPublic): Slot => ({
   roundsOnScreen: 0,
   revealedPopulation: null,
   outcome: null,
+  selected: false,
 });
 
 const fmt = (n: number) => n.toLocaleString("en-US");
@@ -29,6 +31,8 @@ export default function App() {
   const [playerName, setPlayerName] = useState("");
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [leaderboard, setLeaderboard] = useState<ScoreRead[]>([]);
+  const [leaderboardError, setLeaderboardError] = useState<string | null>(null);
 
   const loadGame = useCallback(async () => {
     setLoading(true);
@@ -51,6 +55,21 @@ export default function App() {
   useEffect(() => {
     void loadGame();
   }, [loadGame]);
+
+  const loadLeaderboard = useCallback(async () => {
+    try {
+      setLeaderboard(await getTopScores(10));
+      setLeaderboardError(null);
+    } catch (err) {
+      setLeaderboardError(
+        err instanceof Error ? err.message : "Failed to load scores",
+      );
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadLeaderboard();
+  }, [loadLeaderboard]);
 
   async function guess(index: number) {
     if (locked || gameOver || slots.length !== 2) return;
@@ -82,6 +101,7 @@ export default function App() {
           ...slot,
           revealedPopulation: source.population,
           outcome: isWinner ? "winner" : "loser",
+          selected: i === index,
         };
       }),
     );
@@ -110,7 +130,7 @@ export default function App() {
           if (slot.country.id === replacedId && replacement) {
             return freshSlot(replacement);
           }
-          return { ...slot, outcome: null };
+          return { ...slot, outcome: null, selected: false };
         }),
       );
       setLocked(false);
@@ -126,6 +146,7 @@ export default function App() {
     try {
       await saveScore({ player_name: name, streak: score });
       setSaveMessage(`Score saved. Thanks, ${name}!`);
+      void loadLeaderboard();
     } catch (err) {
       setSaveMessage(err instanceof Error ? err.message : "Save failed");
     } finally {
@@ -134,20 +155,33 @@ export default function App() {
   }
 
   return (
-    <div className="page">
-      <h1>Higher or Lower?</h1>
-      <p>Pick the country with the higher population.</p>
-      <div className="score">Score: {score}</div>
+    <div className="app">
+      <header className="hud">
+        <div className="title">Higher or Lower?</div>
+        <div className="score-pill">Score {score}</div>
+      </header>
 
-      {error && <p className="error" role="alert">{error}</p>}
-      {loading && <p>Loading…</p>}
+      {error && (
+        <div className="banner" role="alert">
+          <span>{error}</span>
+          <button type="button" onClick={() => void loadGame()}>
+            Retry
+          </button>
+        </div>
+      )}
 
       <main className="pair">
+        {slots.length === 0 && (
+          <div className="pair-message">
+            {loading ? "Loading…" : "No countries loaded."}
+          </div>
+        )}
+        <div className="vs" aria-hidden="true">VS</div>
         {slots.map((slot, i) => (
           <button
             key={slot.country.id}
             type="button"
-            className={`card${slot.outcome ? ` ${slot.outcome}` : ""}`}
+            className={`card${slot.outcome ? ` ${slot.outcome}` : ""}${slot.selected ? " selected" : ""}`}
             disabled={locked || gameOver}
             aria-label={`${slot.country.name} — guess higher`}
             onClick={() => guess(i)}
@@ -168,31 +202,60 @@ export default function App() {
       </main>
 
       {gameOver && (
-        <section className="game-over">
-          <h2>Game over</h2>
-          <p>
-            Final score: <strong>{score}</strong>
-          </p>
-          <form onSubmit={onSaveScore}>
-            <label>
-              Your name to save your score:{" "}
-              <input
-                type="text"
-                maxLength={100}
-                required
-                value={playerName}
-                onChange={(e) => setPlayerName(e.target.value)}
-              />
-            </label>{" "}
-            <button type="submit" disabled={saving || saveMessage !== null}>
-              Save score
+        <div className="overlay">
+          <section className="sheet" aria-label="Game over">
+            <h2>Game over</h2>
+            <p className="final-score">
+              Final score: <strong>{score}</strong>
+            </p>
+            <form onSubmit={onSaveScore}>
+              <label>
+                Your name to save your score
+                <input
+                  type="text"
+                  maxLength={100}
+                  required
+                  value={playerName}
+                  onChange={(e) => setPlayerName(e.target.value)}
+                />
+              </label>
+              <button type="submit" disabled={saving || saveMessage !== null}>
+                Save score
+              </button>
+            </form>
+            {saveMessage && <p className="save-message" role="status">{saveMessage}</p>}
+
+            <section className="leaderboard" aria-label="Top scores">
+              <h3>Top scores</h3>
+              {leaderboardError ? (
+                <p className="error" role="alert">{leaderboardError}</p>
+              ) : leaderboard.length === 0 ? (
+                <p className="empty">No scores yet — be the first.</p>
+              ) : (
+                <ol>
+                  {leaderboard.map((row, i) => (
+                    <li key={row.id}>
+                      <span className="rank">{i + 1}.</span>
+                      <span className="player">{row.player.name}</span>
+                      <span className="date">
+                        {new Date(row.created_at).toLocaleDateString()}
+                      </span>
+                      <span className="streak">{row.streak}</span>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </section>
+
+            <button
+              type="button"
+              className="play-again"
+              onClick={() => void loadGame()}
+            >
+              Play again
             </button>
-          </form>
-          {saveMessage && <p role="status">{saveMessage}</p>}
-          <button type="button" onClick={() => void loadGame()}>
-            Play again
-          </button>
-        </section>
+          </section>
+        </div>
       )}
     </div>
   );

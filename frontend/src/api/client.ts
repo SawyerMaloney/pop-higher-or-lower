@@ -36,3 +36,7 @@ export async function saveScore(payload: ScoreCreate): Promise<ScoreRead> {
     }),
   );
 }
+
+export async function getTopScores(limit = 10): Promise<ScoreRead[]> {
+  return parseJson<ScoreRead[]>(await fetch(`/api/scores/top?limit=${limit}`));
+}
