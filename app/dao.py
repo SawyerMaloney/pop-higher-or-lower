@@ -6,10 +6,59 @@ commits once, e.g. a game-over handler doing get_or_create_player +
 add_score_for_player atomically.
 """
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
-from app.models import Player, Score
+from app.models import Country, Player, Score
+
+
+# --- countries -----------------------------------------------------------
+
+def count_countries(db: Session) -> int:
+    return db.scalars(select(func.count()).select_from(Country)).one()
+
+
+def get_country(db: Session, country_id: int) -> Country | None:
+    return db.scalars(select(Country).where(Country.id == country_id)).first()
+
+
+def get_country_by_name(db: Session, name: str) -> Country | None:
+    return db.scalars(select(Country).where(Country.name == name.strip())).first()
+
+
+def list_countries(db: Session) -> list[Country]:
+    return list(db.scalars(select(Country).order_by(Country.name)))
+
+
+def add_country(
+    db: Session, name: str, population: int, flag_file_path: str
+) -> Country:
+    """Insert a country and flush. Raises IntegrityError if name is taken."""
+    cleaned = name.strip()
+    if not cleaned:
+        raise ValueError("country name must not be blank")
+    if population <= 0:
+        raise ValueError("population must be > 0")
+    if not flag_file_path.strip():
+        raise ValueError("flag_file_path must not be blank")
+
+    country = Country(
+        name=cleaned, population=population, flag_file_path=flag_file_path.strip()
+    )
+    db.add(country)
+    db.flush()
+    return country
+
+
+def get_random_countries(
+    db: Session, limit: int = 2, exclude_ids: set[int] | list[int] | tuple[int, ...] = ()
+) -> list[Country]:
+    """Random countries, optionally excluding ids (e.g. current pair)."""
+    stmt = select(Country)
+    if exclude_ids:
+        stmt = stmt.where(Country.id.notin_(list(exclude_ids)))
+    stmt = stmt.order_by(func.random()).limit(limit)
+    return list(db.scalars(stmt))
 
 
 # --- players ---------------------------------------------------------------
