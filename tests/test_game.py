@@ -91,7 +91,9 @@ def test_start_endpoint_hides_populations(client, session_factory):
     _seed_via_factory(session_factory)
     resp = client.get("/api/game/start")
     assert resp.status_code == 200
-    rows = resp.json()
+    body = resp.json()
+    assert body["session_id"]
+    rows = body["countries"]
     assert len(rows) == 2
     assert all("population" not in row for row in rows)
 
