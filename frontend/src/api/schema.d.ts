@@ -54,6 +54,8 @@ export interface paths {
         /**
          * Start Game
          * @description Opening pair for a new game (populations not included).
+         *
+         *     Logs a `game_started` event under the given (or a minted) session id.
          */
         get: operations["start_game_api_game_start_get"];
         put?: never;
@@ -83,6 +85,43 @@ export interface paths {
          *     `replacement` is null — game over.
          */
         post: operations["make_guess_api_game_guess_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/telemetry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record Client Event
+         * @description Persist an allowlisted client beacon event.
+         */
+        post: operations["record_client_event_api_telemetry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Event Log Page */
+        get: operations["event_log_page_internal_events_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -136,6 +175,30 @@ export interface components {
             /** Population */
             population: number;
         };
+        /** EventRead */
+        EventRead: {
+            /** Id */
+            id: number;
+            /** Event Type */
+            event_type: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Session Id */
+            session_id: string | null;
+            /** Player Id */
+            player_id: number | null;
+            /** Score Id */
+            score_id: number | null;
+            /** Streak */
+            streak: number | null;
+            /** Details */
+            details: {
+                [key: string]: unknown;
+            } | null;
+        };
         /** GuessRequest */
         GuessRequest: {
             /** Selected Country Id */
@@ -152,6 +215,13 @@ export interface components {
              * @default 0
              */
             other_rounds_on_screen: number;
+            /** Session Id */
+            session_id?: string | null;
+            /**
+             * Streak Before
+             * @default 0
+             */
+            streak_before: number;
         };
         /** GuessResponse */
         GuessResponse: {
@@ -186,6 +256,8 @@ export interface components {
             player_name: string;
             /** Streak */
             streak: number;
+            /** Session Id */
+            session_id?: string | null;
         };
         /** ScoreRead */
         ScoreRead: {
@@ -201,6 +273,27 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** StartResponse */
+        StartResponse: {
+            /** Session Id */
+            session_id: string;
+            /** Countries */
+            countries: components["schemas"]["CountryPublic"][];
+        };
+        /** TelemetryCreate */
+        TelemetryCreate: {
+            /**
+             * Event Type
+             * @enum {string}
+             */
+            event_type: "page_viewed" | "session_ended" | "client_error";
+            /** Session Id */
+            session_id?: string | null;
+            /** Details */
+            details?: {
+                [key: string]: unknown;
+            } | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -290,7 +383,10 @@ export interface operations {
     };
     start_game_api_game_start_get: {
         parameters: {
-            query?: never;
+            query?: {
+                session_id?: string | null;
+                source?: "initial" | "play_again" | "retry";
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -303,7 +399,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CountryPublic"][];
+                    "application/json": components["schemas"]["StartResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -328,6 +433,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GuessResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    record_client_event_api_telemetry_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TelemetryCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    event_log_page_internal_events_get: {
+        parameters: {
+            query?: {
+                event_type?: string | null;
+                session_id?: string | null;
+                player_id?: number | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */

@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { getTopScores, makeGuess, saveScore, startGame } from "./api/client";
+import { getTopScores, makeGuess, saveScore, sendTelemetry, startGame } from "./api/client";
 import type { CountryPublic, ScoreRead } from "./api/client";
 
 interface Slot {
@@ -33,28 +33,86 @@ export default function App() {
   const [saving, setSaving] = useState(false);
   const [leaderboard, setLeaderboard] = useState<ScoreRead[]>([]);
   const [leaderboardError, setLeaderboardError] = useState<string | null>(null);
+  const sessionIdRef = useRef(crypto.randomUUID());
+  const scoreRef = useRef(0);
+  const guessesRef = useRef(0);
+  const pageViewedRef = useRef(false);
 
-  const loadGame = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    setGameOver(false);
-    setScore(0);
-    setLocked(false);
-    setSaveMessage(null);
-    try {
-      const countries = await startGame();
-      setSlots(countries.map(freshSlot));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to start game");
-      setSlots([]);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const loadGame = useCallback(
+    async (source: "initial" | "play_again" | "retry" = "initial") => {
+      if (source === "play_again") sessionIdRef.current = crypto.randomUUID();
+      scoreRef.current = 0;
+      guessesRef.current = 0;
+      setLoading(true);
+      setError(null);
+      setGameOver(false);
+      setScore(0);
+      setLocked(false);
+      setSaveMessage(null);
+      try {
+        const { countries } = await startGame(sessionIdRef.current, source);
+        setSlots(countries.map(freshSlot));
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Failed to start game");
+        setSlots([]);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [],
+  );
 
   useEffect(() => {
     void loadGame();
   }, [loadGame]);
+
+  // Telemetry: page_viewed once, client errors, and a best-effort
+  // session_ended beacon on pagehide. Never blocks or breaks gameplay.
+  useEffect(() => {
+    if (!pageViewedRef.current) {
+      pageViewedRef.current = true;
+      void sendTelemetry({
+        event_type: "page_viewed",
+        session_id: sessionIdRef.current,
+        details: {
+          path: window.location.pathname,
+          viewport: window.innerWidth < 900 ? "mobile" : "desktop",
+        },
+      });
+    }
+    const onError = (e: ErrorEvent) => {
+      void sendTelemetry({
+        event_type: "client_error",
+        session_id: sessionIdRef.current,
+        details: { message: e.message, source: e.filename, line: e.lineno },
+      });
+    };
+    const onRejection = (e: PromiseRejectionEvent) => {
+      void sendTelemetry({
+        event_type: "client_error",
+        session_id: sessionIdRef.current,
+        details: { message: String(e.reason) },
+      });
+    };
+    const onPageHide = () => {
+      void sendTelemetry(
+        {
+          event_type: "session_ended",
+          session_id: sessionIdRef.current,
+          details: { streak: scoreRef.current, guesses: guessesRef.current },
+        },
+        { beacon: true },
+      );
+    };
+    window.addEventListener("error", onError);
+    window.addEventListener("unhandledrejection", onRejection);
+    window.addEventListener("pagehide", onPageHide);
+    return () => {
+      window.removeEventListener("error", onError);
+      window.removeEventListener("unhandledrejection", onRejection);
+      window.removeEventListener("pagehide", onPageHide);
+    };
+  }, []);
 
   const loadLeaderboard = useCallback(async () => {
     try {
@@ -85,12 +143,16 @@ export default function App() {
         other_country_id: other.country.id,
         selected_rounds_on_screen: selected.roundsOnScreen,
         other_rounds_on_screen: other.roundsOnScreen,
+        session_id: sessionIdRef.current,
+        streak_before: score,
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Guess failed");
       setLocked(false);
       return;
     }
+
+    guessesRef.current += 1;
 
     // Reveal both populations and mark winner/loser.
     setSlots((prev) =>
@@ -107,11 +169,13 @@ export default function App() {
     );
 
     if (!result.correct) {
-      setGameOver(true); // locked stays true
-      return;
+      // Let the reveal/shake play out before the game-over overlay lands.
+      window.setTimeout(() => setGameOver(true), 1200);
+      return; // locked stays true; game over
     }
 
-    setScore((s) => s + 1);
+    scoreRef.current += 1;
+    setScore(scoreRef.current);
 
     // Both cards completed another round; the replacement takes over from
     // the longest-on-screen card (server decides, ties go to the loser).
@@ -144,7 +208,11 @@ export default function App() {
     setSaving(true);
     setSaveMessage(null);
     try {
-      await saveScore({ player_name: name, streak: score });
+      await saveScore({
+        player_name: name,
+        streak: score,
+        session_id: sessionIdRef.current,
+      });
       setSaveMessage(`Score saved. Thanks, ${name}!`);
       void loadLeaderboard();
     } catch (err) {
@@ -164,7 +232,7 @@ export default function App() {
       {error && (
         <div className="banner" role="alert">
           <span>{error}</span>
-          <button type="button" onClick={() => void loadGame()}>
+          <button type="button" onClick={() => void loadGame("retry")}>
             Retry
           </button>
         </div>
@@ -250,7 +318,7 @@ export default function App() {
             <button
               type="button"
               className="play-again"
-              onClick={() => void loadGame()}
+              onClick={() => void loadGame("play_again")}
             >
               Play again
             </button>

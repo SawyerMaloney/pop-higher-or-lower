@@ -1,6 +1,9 @@
 import type { components } from "./schema";
 
 export type CountryPublic = components["schemas"]["CountryPublic"];
+export type StartResponse = components["schemas"]["StartResponse"];
+export type TelemetryCreate = components["schemas"]["TelemetryCreate"];
+export type EventRead = components["schemas"]["EventRead"];
 export type GuessRequest = components["schemas"]["GuessRequest"];
 export type GuessResponse = components["schemas"]["GuessResponse"];
 export type ScoreCreate = components["schemas"]["ScoreCreate"];
@@ -13,8 +16,13 @@ async function parseJson<T>(resp: Response): Promise<T> {
   return (await resp.json()) as T;
 }
 
-export async function startGame(): Promise<CountryPublic[]> {
-  return parseJson<CountryPublic[]>(await fetch("/api/game/start"));
+export async function startGame(
+  sessionId?: string,
+  source: "initial" | "play_again" | "retry" = "initial",
+): Promise<StartResponse> {
+  const params = new URLSearchParams({ source });
+  if (sessionId) params.set("session_id", sessionId);
+  return parseJson<StartResponse>(await fetch(`/api/game/start?${params}`));
 }
 
 export async function makeGuess(request: GuessRequest): Promise<GuessResponse> {
@@ -39,4 +47,30 @@ export async function saveScore(payload: ScoreCreate): Promise<ScoreRead> {
 
 export async function getTopScores(limit = 10): Promise<ScoreRead[]> {
   return parseJson<ScoreRead[]>(await fetch(`/api/scores/top?limit=${limit}`));
+}
+
+/** Fire-and-forget telemetry beacon. Never throws into the UI. */
+export async function sendTelemetry(
+  payload: TelemetryCreate,
+  opts: { beacon?: boolean } = {},
+): Promise<void> {
+  try {
+    if (
+      opts.beacon &&
+      navigator.sendBeacon?.(
+        "/api/telemetry",
+        new Blob([JSON.stringify(payload)], { type: "application/json" }),
+      )
+    ) {
+      return;
+    }
+    await fetch("/api/telemetry", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      keepalive: true,
+    });
+  } catch {
+    // Telemetry must never break the game.
+  }
 }
