@@ -1,0 +1,91 @@
+:root {
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: #111827;
+  background: #f8fafc;
+}
+
+body {
+  margin: 2rem auto;
+  max-width: 760px;
+  padding: 0 1rem;
+}
+
+.page .score {
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin-bottom: 1rem;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 1rem;
+  border: 2px solid #9ca3af;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.08);
+  cursor: pointer;
+  font: inherit;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.card:hover:not(:disabled) {
+  border-color: #2563eb;
+  transform: translateY(-2px);
+}
+
+.card:disabled {
+  cursor: default;
+  opacity: 0.9;
+}
+
+.card img {
+  height: 120px;
+  object-fit: contain;
+}
+
+.card .name {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.card .population {
+  font-size: 1.2rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.card .hint {
+  color: #6b7280;
+  font-size: 0.85rem;
+}
+
+.card.winner {
+  border-color: #16a34a;
+}
+
+.card.loser {
+  border-color: #dc2626;
+}
+
+.error {
+  color: #dc2626;
+}
+
+.game-over {
+  margin-top: 2rem;
+  border-top: 2px solid #9ca3af;
+  padding-top: 1rem;
+}
+
+button,
+input {
+  font: inherit;
+}

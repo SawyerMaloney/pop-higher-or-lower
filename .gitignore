@@ -4,3 +4,7 @@ __pycache__/
 
 # Local SQLite database (single file, created by init_db on startup)
 *.db
+
+# Frontend dependencies and build output
+frontend/node_modules/
+frontend/dist/
