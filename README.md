@@ -5,9 +5,10 @@ population, guess whether the next country's is higher or lower. Streaks are
 saved as high scores.
 
 **Status: playable.** The dataset, FastAPI backend, React frontend,
-database/service/DAO layers, and scores/game APIs are in place. Country
-CRUD pages and a separate leaderboard page are not built yet (top scores
-appear in the game-over overlay).
+database/service/DAO layers, scores/game APIs, and telemetry with a
+password-gated internal event log are in place. Country CRUD pages and a
+separate leaderboard page are not built yet (top scores appear in the
+game-over overlay).
 
 ## What's built
 
@@ -43,6 +44,14 @@ appear in the game-over overlay).
   (`GET /api/scores/top`, refreshed after a save), and Play Again.
 - **Countries table** — seeded from `countries.json` on startup when empty
   (`app/seed.py`).
+- **Telemetry** (`app/models.py` `Event`, `app/routers/telemetry.py`) — an
+  `events` table records `game_started`, `guess_made`, `game_over`, and
+  `score_saved` from the service layer, plus allowlisted client beacons
+  (`page_viewed`, `session_ended`, `client_error` via
+  `POST /api/telemetry`). A client-generated session id correlates a run
+  across start → guesses → score. `/internal/events` shows the log
+  (filterable by type/session/player) behind HTTP Basic auth against the
+  `INTERNAL_PASSWORD` env var; unset, it fails closed with 404.
 
 ## Running locally
 
@@ -54,7 +63,7 @@ python3 -m venv .venv
 
 Then visit http://127.0.0.1:8000/. The SQLite file `app.db` is created at
 the project root on first startup; set `DATABASE_URL` to override the
-location.
+location, and `INTERNAL_PASSWORD` to enable `/internal/events`.
 
 Frontend development (second terminal; proxies API/flags to :8000):
 
@@ -76,8 +85,9 @@ Restart the backend after building the frontend so it mounts `/assets`.
 ```
 
 Tests cover the DAO (`tests/test_dao.py`), service layer
-(`tests/test_services.py`), scores API (`tests/test_scores_api.py`), and
-the game (`tests/test_game.py`) — 32 tests.
+(`tests/test_services.py`), scores API (`tests/test_scores_api.py`), the
+game (`tests/test_game.py`), and telemetry/internal auth
+(`tests/test_events.py`) — 43 tests.
 Fixtures in `tests/conftest.py` give every test a fresh SQLite file in a
 temp directory (via `tmp_path`) and override the `get_db` dependency, so
 tests never touch the real `app.db`.
@@ -116,12 +126,13 @@ python3 build_countries.py
 app/
   main.py            FastAPI app, lifespan (init_db), GET /, router wiring
   db.py              engine/session/Base/get_db/init_db
-  models.py          Country, Player, Score tables
+  models.py          Country, Player, Score, Event tables
   dao.py             data-access functions (flush-only)
   services.py        record_game_over, get_leaderboard, game logic
   schemas.py         Pydantic request/response models
   seed.py            seed countries table from countries.json if empty
-  routers/           scores.py, game.py (JSON APIs under /api/...)
+  routers/           scores.py, game.py, telemetry.py (JSON APIs),
+                     internal.py (/internal/events page, basic auth)
   templates/         Jinja fallback page (used when frontend/dist is absent)
 frontend/            Vite + React + TS app (src/App.tsx, src/api/)
 tests/               pytest suite (fresh temp SQLite DB per test)
