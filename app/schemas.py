@@ -26,3 +26,34 @@ class ScoreRead(BaseModel):
     player: PlayerRead
     streak: int
     created_at: datetime
+
+
+class CountryPublic(BaseModel):
+    """A country as shown before a guess — population deliberately absent."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    flag_file_path: str
+
+
+class CountryReveal(CountryPublic):
+    """A country after a guess, with its population revealed."""
+
+    population: int
+
+
+class GuessRequest(BaseModel):
+    selected_country_id: int
+    other_country_id: int
+    selected_rounds_on_screen: int = Field(default=0, ge=0)
+    other_rounds_on_screen: int = Field(default=0, ge=0)
+
+
+class GuessResponse(BaseModel):
+    correct: bool
+    selected: CountryReveal
+    other: CountryReveal
+    replacement: CountryPublic | None
+    replaced_country_id: int | None = None

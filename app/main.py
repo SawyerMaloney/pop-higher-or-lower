@@ -1,30 +1,62 @@
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from sqlalchemy.orm import Session
 
-from app.db import init_db
+from app import services
+from app.db import SessionLocal, get_db, init_db
+from app.routers.game import router as game_router
 from app.routers.scores import router as scores_router
+from app.seed import seed_countries_if_empty
 
 BASE_DIR = Path(__file__).resolve().parent
+PROJECT_ROOT = BASE_DIR.parent
+FRONTEND_DIST = PROJECT_ROOT / "frontend" / "dist"
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
+    db = SessionLocal()
+    try:
+        seed_countries_if_empty(db)
+    finally:
+        db.close()
     yield
 
 
 app = FastAPI(title="pop-higher-or-lower", lifespan=lifespan)
 app.include_router(scores_router)
+app.include_router(game_router)
+app.mount("/flags", StaticFiles(directory=PROJECT_ROOT / "flags"), name="flags")
+# Production frontend build (frontend/dist) is served by the backend;
+# in development Vite serves it instead and proxies /api + /flags here.
+if (FRONTEND_DIST / "assets").is_dir():
+    app.mount(
+        "/assets",
+        StaticFiles(directory=FRONTEND_DIST / "assets"),
+        name="assets",
+    )
+
 templates = Jinja2Templates(directory=BASE_DIR / "templates")
 
 
 @app.get("/")
-def hello_world(request: Request):
+def home(request: Request, db: Session = Depends(get_db)):
+    index_html = FRONTEND_DIST / "index.html"
+    if index_html.is_file():
+        return FileResponse(index_html)
+    # Backend-only fallback when the frontend hasn't been built.
+    try:
+        countries = services.start_game(db)
+    except ValueError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
     return templates.TemplateResponse(
         request=request,
         name="index.html",
-        context={"message": "Hello, from Sawyer."},
+        context={"countries": countries},
     )

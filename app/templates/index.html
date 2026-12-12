@@ -2,9 +2,186 @@
 <html lang="en">
   <head>
     <meta charset="utf-8">
-    <title>pop-higher-or-lower</title>
+    <title>Higher or Lower — Population</title>
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 760px; padding: 0 1rem; }
+      .score { font-size: 1.25rem; font-weight: 600; margin-bottom: 1rem; }
+      .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+      .card {
+        display: flex; flex-direction: column; align-items: center; gap: 0.5rem;
+        padding: 1rem; border: 2px solid #888; border-radius: 12px;
+        background: #fff; cursor: pointer; font: inherit;
+      }
+      .card:hover:not(:disabled) { border-color: #2563eb; }
+      .card:disabled { cursor: default; opacity: 0.85; }
+      .card img { height: 120px; object-fit: contain; }
+      .card .name { font-size: 1.1rem; font-weight: 600; }
+      .card .population { font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+      .card .hint { color: #666; font-size: 0.85rem; }
+      .card.winner { border-color: #16a34a; }
+      .card.loser { border-color: #dc2626; }
+      #game-over { margin-top: 2rem; border-top: 2px solid #888; padding-top: 1rem; }
+      #game-over[hidden] { display: none; }
+      input, button { font: inherit; }
+    </style>
   </head>
   <body>
-    <h1>{{ message }}</h1>
+    <h1>Higher or Lower?</h1>
+    <p>Pick the country with the higher population.</p>
+    <div class="score">Score: <span id="score">0</span></div>
+
+    <main class="pair" id="pair">
+      {% for country in countries %}
+      <button type="button" class="card" data-country-id="{{ country.id }}"
+              data-rounds-on-screen="0"
+              aria-label="{{ country.name }} — guess higher">
+        <img src="/{{ country.flag_file_path }}" alt="Flag of {{ country.name }}">
+        <span class="name">{{ country.name }}</span>
+        <span class="population">?</span>
+        <span class="hint">Select if higher</span>
+      </button>
+      {% endfor %}
+    </main>
+
+    <section id="game-over" hidden>
+      <h2>Game over</h2>
+      <p>Final score: <strong id="final-score">0</strong></p>
+      <form id="score-form">
+        <label>
+          Your name to save your score:
+          <input id="player-name" type="text" maxlength="100" required>
+        </label>
+        <button type="submit">Save score</button>
+      </form>
+      <p id="save-message" role="status"></p>
+      <button type="button" id="play-again">Play again</button>
+    </section>
+
+    <script>
+      let score = 0;
+      let locked = false;
+
+      const cards = () => [...document.querySelectorAll(".card")];
+      const byId = (id) => document.querySelector(`[data-country-id="${id}"]`);
+      const fmt = (n) => n.toLocaleString("en-US");
+
+      function setPop(card, value) {
+        card.querySelector(".population").textContent =
+          value === null ? "?" : fmt(value);
+      }
+
+      function setCountry(card, country) {
+        card.dataset.countryId = country.id;
+        card.dataset.roundsOnScreen = "0";
+        const img = card.querySelector("img");
+        img.src = "/" + country.flag_file_path;
+        img.alt = "Flag of " + country.name;
+        card.querySelector(".name").textContent = country.name;
+        card.setAttribute("aria-label", country.name + " — guess higher");
+      }
+
+      async function guess(selectedCard) {
+        if (locked) return;
+        locked = true;
+        cards().forEach((c) => (c.disabled = true));
+
+        const pair = cards().map((c) => Number(c.dataset.countryId));
+        const selectedId = Number(selectedCard.dataset.countryId);
+        const otherId = pair.find((id) => id !== selectedId);
+        const otherCard = byId(otherId);
+
+        let result;
+        try {
+          const resp = await fetch("/api/game/guess", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              selected_country_id: selectedId,
+              other_country_id: otherId,
+              selected_rounds_on_screen: Number(
+                selectedCard.dataset.roundsOnScreen || 0,
+              ),
+              other_rounds_on_screen: Number(
+                otherCard.dataset.roundsOnScreen || 0,
+              ),
+            }),
+          });
+          if (!resp.ok) throw new Error("Guess failed (" + resp.status + ")");
+          result = await resp.json();
+        } catch (err) {
+          locked = false;
+          cards().forEach((c) => (c.disabled = false));
+          alert(err.message);
+          return;
+        }
+
+        // Reveal both populations, mark winner/loser.
+        setPop(selectedCard, result.selected.population);
+        setPop(otherCard, result.other.population);
+        const winnerCard = result.correct ? selectedCard : otherCard;
+        const loserCard = winnerCard === selectedCard ? otherCard : selectedCard;
+        winnerCard.classList.add("winner");
+        loserCard.classList.add("loser");
+
+        if (!result.correct) {
+          document.getElementById("final-score").textContent = score;
+          document.getElementById("game-over").hidden = false;
+          return; // locked stays true; game over
+        }
+
+        score += 1;
+        document.getElementById("score").textContent = score;
+
+        // Both cards have completed another round on screen. The
+        // replacement takes over from the longest-on-screen card (the
+        // server decides; ties go to the loser). The card that stays
+        // keeps its revealed population and its incremented age.
+        cards().forEach((c) => {
+          c.dataset.roundsOnScreen = String(
+            Number(c.dataset.roundsOnScreen || 0) + 1,
+          );
+        });
+        const replacedCard = result.replaced_country_id
+          ? byId(result.replaced_country_id)
+          : loserCard;
+        setTimeout(() => {
+          if (result.replacement) setCountry(replacedCard, result.replacement);
+          setPop(replacedCard, null);
+          cards().forEach((c) => {
+            c.classList.remove("winner", "loser");
+            c.disabled = false;
+          });
+          locked = false;
+        }, 1400);
+      }
+
+      cards().forEach((card) =>
+        card.addEventListener("click", () => guess(card)),
+      );
+
+      document
+        .getElementById("score-form")
+        .addEventListener("submit", async (event) => {
+          event.preventDefault();
+          const name = document.getElementById("player-name").value.trim();
+          const message = document.getElementById("save-message");
+          try {
+            const resp = await fetch("/api/scores/game-over", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ player_name: name, streak: score }),
+            });
+            if (!resp.ok) throw new Error("Save failed (" + resp.status + ")");
+            message.textContent = "Score saved. Thanks, " + name + "!";
+            event.target.querySelector("button").disabled = true;
+          } catch (err) {
+            message.textContent = err.message;
+          }
+        });
+
+      document
+        .getElementById("play-again")
+        .addEventListener("click", () => location.reload());
+    </script>
   </body>
 </html>
