@@ -4,25 +4,41 @@ A "higher or lower" population guessing game: given one country's
 population, guess whether the next country's is higher or lower. Streaks are
 saved as high scores.
 
-**Status: early skeleton.** The dataset, web-app skeleton, database layer,
-and data-access layer are in place. Gameplay, CRUD pages, and the leaderboard
-UI are not built yet.
+**Status: playable.** The dataset, FastAPI backend, React frontend,
+database/service/DAO layers, and scores/game APIs are in place. Country
+CRUD pages and the leaderboard page are not built yet.
 
 ## What's built
 
 - **Country dataset** (`countries.json`, `flags/`) — 206 entries with
   populations and local SVG flags (see below).
-- **FastAPI app** (`app/main.py`) — `GET /` renders a Jinja template
-  (`app/templates/index.html`).
+- **FastAPI app** (`app/main.py`) — JSON APIs under `/api/...`; at `/` it
+  serves the built React app (`frontend/dist`) when present, falling back
+  to a Jinja page (`app/templates/index.html`).
+- **React frontend** (`frontend/`) — Vite + React + TypeScript SPA
+  (`src/App.tsx`). API types are generated from the backend's OpenAPI
+  schema into `src/api/schema.d.ts` (`npm run typegen`, backend must be
+  running). In development Vite proxies `/api` and `/flags` to uvicorn.
 - **Database layer** (`app/db.py`, `app/models.py`) — SQLAlchemy 2.0 (sync)
   over a single-file SQLite database (`app.db`, created automatically on
-  startup and gitignored). Tables: `players` (unique name) and `scores`
-  (`player_id` FK with `ON DELETE CASCADE`, `streak >= 0`, `created_at`
-  defaulting to `CURRENT_TIMESTAMP`).
-- **DAO** (`app/dao.py`) — player/score data-access functions, including
-  `get_or_create_player`, `add_score_for_player`, and a `top_scores`
-  leaderboard query. DAO functions flush but never commit; callers own the
-  transaction (see `AGENTS.md`).
+  startup and gitignored). Tables: `countries`, `players` (unique name),
+  and `scores` (`player_id` FK with `ON DELETE CASCADE`, `streak >= 0`,
+  `created_at` defaulting to `CURRENT_TIMESTAMP`).
+- **DAO** (`app/dao.py`) — player/score/country data-access functions,
+  including `get_or_create_player`, `add_score_for_player`, random-country
+  picks, and a `top_scores` leaderboard query. DAO functions flush but never
+  commit; callers own the transaction (see `AGENTS.md`).
+- **Service layer** (`app/services.py`) — `record_game_over` (atomic
+  player+score write) and `get_leaderboard`; game logic (`start_game`,
+  server-side guess validation with replacement-country draws).
+- **Game** (`frontend/src/App.tsx`, `app/routers/game.py`) — home screen
+  shows two countries; pick the higher-population one. The server reveals
+  both populations after each guess, the country on screen the longest is
+  replaced by a new country (ties go to the loser), so no country can stay
+  indefinitely, and a wrong guess ends the game and prompts for a name to
+  save the streak via `POST /api/scores/game-over`.
+- **Countries table** — seeded from `countries.json` on startup when empty
+  (`app/seed.py`).
 
 ## Running locally
 
@@ -36,6 +52,18 @@ Then visit http://127.0.0.1:8000/. The SQLite file `app.db` is created at
 the project root on first startup; set `DATABASE_URL` to override the
 location.
 
+Frontend development (second terminal; proxies API/flags to :8000):
+
+```bash
+cd frontend
+npm install
+npm run dev        # http://127.0.0.1:5173/
+npm run build      # production build into frontend/dist (served by FastAPI at /)
+npm run typegen    # regenerate src/api/schema.d.ts from the backend OpenAPI schema
+```
+
+Restart the backend after building the frontend so it mounts `/assets`.
+
 ## Tests
 
 ```bash
@@ -44,7 +72,8 @@ location.
 ```
 
 Tests cover the DAO (`tests/test_dao.py`), service layer
-(`tests/test_services.py`), and scores API (`tests/test_scores_api.py`).
+(`tests/test_services.py`), scores API (`tests/test_scores_api.py`), and
+the game (`tests/test_game.py`) — 32 tests.
 Fixtures in `tests/conftest.py` give every test a fresh SQLite file in a
 temp directory (via `tmp_path`) and override the `get_db` dependency, so
 tests never touch the real `app.db`.
@@ -83,12 +112,14 @@ python3 build_countries.py
 app/
   main.py            FastAPI app, lifespan (init_db), GET /, router wiring
   db.py              engine/session/Base/get_db/init_db
-  models.py          Player, Score tables
+  models.py          Country, Player, Score tables
   dao.py             data-access functions (flush-only)
-  services.py        record_game_over, get_leaderboard (owns transactions)
+  services.py        record_game_over, get_leaderboard, game logic
   schemas.py         Pydantic request/response models
-  routers/           scores.py — POST /api/scores/game-over, GET /api/scores/top
-  templates/         Jinja templates
+  seed.py            seed countries table from countries.json if empty
+  routers/           scores.py, game.py (JSON APIs under /api/...)
+  templates/         Jinja fallback page (used when frontend/dist is absent)
+frontend/            Vite + React + TS app (src/App.tsx, src/api/)
 tests/               pytest suite (fresh temp SQLite DB per test)
 countries.json       206-country dataset
 flags/               206 SVG flags
@@ -98,8 +129,5 @@ AGENTS.md            recorded design decisions
 
 ## Planned next
 
-- `countries` table + seeding from `countries.json`
-- CRUD pages for countries (with flag upload)
-- The higher/lower game itself, with server-side guess validation
-- High-score entry at game over in the UI and a `/scores` leaderboard page
-  (the JSON API at `/api/scores/top` already exists)
+- Country CRUD pages (with flag upload)
+- A `/scores` leaderboard page (the JSON API at `/api/scores/top` exists)
