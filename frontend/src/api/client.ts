@@ -8,6 +8,14 @@ export type GuessRequest = components["schemas"]["GuessRequest"];
 export type GuessResponse = components["schemas"]["GuessResponse"];
 export type ScoreCreate = components["schemas"]["ScoreCreate"];
 export type ScoreRead = components["schemas"]["ScoreRead"];
+export type DailyStatusResponse = components["schemas"]["DailyStatusResponse"];
+export type DailyStartRequest = components["schemas"]["DailyStartRequest"];
+export type DailyStartResponse = components["schemas"]["DailyStartResponse"];
+export type DailyGuessRequest = components["schemas"]["DailyGuessRequest"];
+export type DailyGuessResponse = components["schemas"]["DailyGuessResponse"];
+export type DailyNameResponse = components["schemas"]["DailyNameResponse"];
+export type DailyLeaderboardEntry = components["schemas"]["DailyLeaderboardEntry"];
+export type DailyThemePublic = components["schemas"]["DailyThemePublic"];
 
 async function parseJson<T>(resp: Response): Promise<T> {
   if (!resp.ok) {
@@ -19,9 +27,11 @@ async function parseJson<T>(resp: Response): Promise<T> {
 export async function startGame(
   sessionId?: string,
   source: "initial" | "play_again" | "retry" = "initial",
+  visitorId?: string,
 ): Promise<StartResponse> {
   const params = new URLSearchParams({ source });
   if (sessionId) params.set("session_id", sessionId);
+  if (visitorId) params.set("visitor_id", visitorId);
   return parseJson<StartResponse>(await fetch(`/api/game/start?${params}`));
 }
 
@@ -45,8 +55,57 @@ export async function saveScore(payload: ScoreCreate): Promise<ScoreRead> {
   );
 }
 
-export async function getTopScores(limit = 10): Promise<ScoreRead[]> {
-  return parseJson<ScoreRead[]>(await fetch(`/api/scores/top?limit=${limit}`));
+async function postJson<T>(path: string, payload: unknown): Promise<T> {
+  return parseJson<T>(
+    await fetch(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+  );
+}
+
+export async function getDailyStatus(visitorId: string): Promise<DailyStatusResponse> {
+  return parseJson<DailyStatusResponse>(
+    await fetch(`/api/game/daily/status?visitor_id=${encodeURIComponent(visitorId)}`),
+  );
+}
+
+export async function startDaily(
+  payload: DailyStartRequest,
+): Promise<DailyStartResponse> {
+  return postJson<DailyStartResponse>("/api/game/daily/start", payload);
+}
+
+export async function guessDaily(payload: DailyGuessRequest): Promise<DailyGuessResponse> {
+  return postJson<DailyGuessResponse>("/api/game/daily/guess", payload);
+}
+
+export async function claimDailyName(
+  attemptId: number,
+  visitorId: string,
+  playerName: string,
+): Promise<DailyNameResponse> {
+  return postJson<DailyNameResponse>(`/api/game/daily/${attemptId}/name`, {
+    visitor_id: visitorId,
+    player_name: playerName,
+  });
+}
+
+export async function getDailyLeaderboard(easternDate?: string): Promise<DailyLeaderboardEntry[]> {
+  const qs = easternDate ? `?eastern_date=${encodeURIComponent(easternDate)}` : "";
+  return parseJson<DailyLeaderboardEntry[]>(await fetch(`/api/game/daily/leaderboard${qs}`));
+}
+
+export type LeaderboardWindow = "daily" | "weekly" | "all_time";
+
+export async function getLeaderboard(
+  window: LeaderboardWindow = "daily",
+  limit = 10,
+): Promise<ScoreRead[]> {
+  return parseJson<ScoreRead[]>(
+    await fetch(`/api/scores/leaderboard?window=${window}&limit=${limit}`),
+  );
 }
 
 /** Fire-and-forget telemetry beacon. Never throws into the UI. */

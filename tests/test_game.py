@@ -36,8 +36,11 @@ def test_make_guess_correct_returns_replacement(db_session):
     assert result.correct is True
     assert result.replacement is not None
     assert result.replacement.id not in {by_name["Beta"].id, by_name["Alpha"].id}
-    # Equal time on screen: the loser is replaced.
+    # Equal time on screen: the loser is replaced; Beta stays.
     assert result.replaced_country_id == by_name["Alpha"].id
+    assert result.next_pair is not None
+    assert {c.id for c in result.next_pair} == {by_name["Beta"].id, result.replacement.id}
+    assert result.score == 1
 
 
 def test_make_guess_replaces_longest_on_screen_even_if_it_won(db_session):
@@ -54,6 +57,8 @@ def test_make_guess_replaces_longest_on_screen_even_if_it_won(db_session):
     assert result.correct is True
     assert result.replaced_country_id == by_name["Beta"].id
     assert result.replacement.id not in {by_name["Beta"].id, by_name["Alpha"].id}
+    # Alpha (the loser) is the one that stays this time.
+    assert {c.id for c in result.next_pair} == {by_name["Alpha"].id, result.replacement.id}
 
 
 def test_make_guess_wrong_has_no_replacement(db_session):
@@ -63,6 +68,8 @@ def test_make_guess_wrong_has_no_replacement(db_session):
     )
     assert result.correct is False
     assert result.replacement is None
+    assert result.next_pair is None
+    assert result.score == 0
 
 
 def test_make_guess_same_country_rejected(db_session):
@@ -112,9 +119,13 @@ def test_guess_endpoint_reveals_populations(client, session_factory):
     assert body["correct"] is True
     assert body["selected"]["population"] == 10_000_000
     assert body["other"]["population"] == 100
-    assert body["replacement"] is not None
-    assert "population" not in body["replacement"]
-    assert body["replaced_country_id"] == by_name["Alpha"].id
+    assert body["finished"] is False
+    assert body["score"] == 1
+    assert body["next_pair"] is not None
+    assert len(body["next_pair"]) == 2
+    assert all("population" not in row for row in body["next_pair"])
+    # Delta won and stayed; one new country joined it.
+    assert by_name["Delta"].id in {row["id"] for row in body["next_pair"]}
 
 
 def test_guess_endpoint_replaces_oldest(client, session_factory):
@@ -131,7 +142,10 @@ def test_guess_endpoint_replaces_oldest(client, session_factory):
     assert resp.status_code == 200
     body = resp.json()
     assert body["correct"] is True
-    assert body["replaced_country_id"] == by_name["Delta"].id
+    # Delta was longest on screen, so Alpha stays and Delta is gone.
+    next_ids = {row["id"] for row in body["next_pair"]}
+    assert by_name["Alpha"].id in next_ids
+    assert by_name["Delta"].id not in next_ids
 
 
 def test_guess_endpoint_errors(client, session_factory):

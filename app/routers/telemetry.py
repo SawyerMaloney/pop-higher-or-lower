@@ -16,6 +16,7 @@ def record_client_event(payload: TelemetryCreate, db: Session = Depends(get_db))
             db,
             payload.event_type,
             session_id=payload.session_id,
+            visitor_id=payload.visitor_id,
             details=payload.details,
         )
     except ValueError as exc:

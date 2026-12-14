@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>{% block title %}Internal — pop-higher-or-lower{% endblock %}</title>
+    <style>
+      :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #0b0f14; color: #e5e7eb; }
+      body { margin: 1.5rem auto; padding: 0 1rem; max-width: 1100px; }
+      nav { display: flex; gap: 1.25rem; margin-bottom: 1.25rem; border-bottom: 1px solid #1f2937; padding-bottom: 0.75rem; }
+      nav a { color: #9fb0c3; text-decoration: none; font-weight: 600; }
+      nav a:hover { color: #e5e7eb; }
+      h1 { font-size: 1.3rem; margin: 0 0 0.5rem; }
+      h2 { font-size: 1.05rem; margin: 1.5rem 0 0.5rem; }
+      form.filters { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: end; margin: 1rem 0; }
+      form.filters label, form.stack label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.8rem; color: #9fb0c3; }
+      form.stack { display: flex; flex-direction: column; gap: 0.6rem; max-width: 360px; margin: 1rem 0; }
+      input, select, button { font: inherit; }
+      input, select { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 0.45rem 0.6rem; color: #e5e7eb; }
+      button { background: #1f2937; border: 1px solid #374151; border-radius: 8px; padding: 0.5rem 1rem; cursor: pointer; color: inherit; }
+      button:hover { background: #2b3644; }
+      button.danger { background: #3f1d1d; border-color: #7f2d2d; color: #fecaca; }
+      button.danger:hover { background: #5b2626; }
+      button.small { padding: 0.25rem 0.6rem; font-size: 0.82rem; }
+      table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+      th, td { border-bottom: 1px solid #1f2937; padding: 0.45rem 0.5rem; text-align: left; vertical-align: top; }
+      th { color: #9fb0c3; font-weight: 600; }
+      td code { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.78rem; color: #9fb0c3; }
+      a { color: #60a5fa; }
+      .pager { display: flex; gap: 1rem; margin: 1rem 0; align-items: center; }
+      .muted { color: #8b98a9; }
+      .error { color: #f87171; }
+      .actions { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+      dl { display: grid; grid-template-columns: 140px 1fr; gap: 0.3rem 1rem; max-width: 560px; }
+      dt { color: #9fb0c3; } dd { margin: 0; }
+      {% block extra_css %}{% endblock %}
+    </style>
+  </head>
+  <body>
+    <nav>
+      <a href="/internal">Internal</a>
+      <a href="/internal/metrics">Metrics</a>
+      <a href="/internal/players">Players</a>
+      <a href="/internal/scores">Scores</a>
+      <a href="/internal/events">Event log</a>
+    </nav>
+    {% block content %}{% endblock %}
+  </body>
+</html>

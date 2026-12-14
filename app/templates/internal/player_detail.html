@@ -1,0 +1,51 @@
+{% extends "internal/base.html" %}
+{% block title %}{{ detail.player.name }} — pop-higher-or-lower{% endblock %}
+{% block content %}
+    <h1>{{ detail.player.name }}</h1>
+    {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+    <dl>
+      <dt>Player ID</dt><dd>{{ detail.player.id }}</dd>
+      <dt>Created (UTC)</dt><dd>{{ detail.player.created_at }}</dd>
+      <dt>Games</dt><dd>{{ detail.scores | length }}</dd>
+      <dt>Best streak</dt><dd>{{ detail.best_streak }}</dd>
+    </dl>
+
+    <h2>Rename player</h2>
+    <form class="stack" method="post" action="/internal/players/{{ detail.player.id }}/edit">
+      <label>
+        Name
+        <input type="text" name="name" value="{{ detail.player.name }}" maxlength="100" required>
+      </label>
+      <div><button type="submit">Save name</button></div>
+    </form>
+
+    <h2>Scores (newest first)</h2>
+    <table>
+      <thead><tr><th>Score ID</th><th>Streak</th><th>Created (UTC)</th><th></th></tr></thead>
+      <tbody>
+        {% for score in detail.scores %}
+        <tr>
+          <td><a href="/internal/scores/{{ score.id }}">{{ score.id }}</a></td>
+          <td>{{ score.streak }}</td>
+          <td>{{ score.created_at }}</td>
+          <td>
+            <form method="post" action="/internal/scores/{{ score.id }}/delete"
+                  onsubmit="return confirm('Delete score {{ score.id }} (streak {{ score.streak }})?')">
+              <input type="hidden" name="return_to" value="player">
+              <button type="submit" class="danger small">Delete</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="muted">No scores yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <h2>Danger zone</h2>
+    <p class="muted">Deleting a player deletes all their scores. Linked events keep their history but lose the player link.</p>
+    <form method="post" action="/internal/players/{{ detail.player.id }}/delete"
+          onsubmit="return confirm('Delete player {{ detail.player.name }} and all their scores?')">
+      <button type="submit" class="danger">Delete player</button>
+    </form>
+{% endblock %}

@@ -24,6 +24,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/scores/leaderboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Leaderboard Window
+         * @description Top streaks for a reset window (daily/weekly reset midnight Eastern).
+         */
+        get: operations["leaderboard_window_api_scores_leaderboard_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/scores/top": {
         parameters: {
             query?: never;
@@ -79,12 +99,112 @@ export interface paths {
          * Make Guess
          * @description Check a guess against the DB; reveal both populations.
          *
-         *     On a correct guess, `replacement` is a new country (population hidden)
-         *     taking the place of the country on screen the longest (see
-         *     `replaced_country_id`; ties go to the loser). On a wrong guess,
-         *     `replacement` is null — game over.
+         *     On a correct guess, `next_pair` is the next two countries to show
+         *     (populations hidden): the staying country (its population is already
+         *     revealed) plus a replacement for the country on screen the longest.
+         *     On a wrong guess, `next_pair` is null — game over.
          */
         post: operations["make_guess_api_game_guess_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/game/daily/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Daily Status
+         * @description Today's theme (Eastern) and this visitor's ranked attempt, if any.
+         */
+        get: operations["daily_status_api_game_daily_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/game/daily/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Daily
+         * @description Start/resume today's ranked attempt, or start a practice attempt.
+         */
+        post: operations["start_daily_api_game_daily_start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/game/daily/guess": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submit Daily Guess
+         * @description Guess the current pair of a daily attempt (server owns the pair).
+         */
+        post: operations["submit_daily_guess_api_game_daily_guess_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/game/daily/{attempt_id}/name": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Claim Daily Name
+         * @description Attach a display name to a perfect ranked run for the leaderboard.
+         */
+        post: operations["claim_daily_name_api_game_daily__attempt_id__name_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/game/daily/leaderboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Daily Leaderboard
+         * @description Perfect ranked runs for a date (default: today, Eastern), fastest first.
+         */
+        get: operations["daily_leaderboard_api_game_daily_leaderboard_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -111,6 +231,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/internal/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Internal Home */
+        get: operations["internal_home_internal__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Internal Home */
+        get: operations["internal_home_internal_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Metrics Page */
+        get: operations["metrics_page_internal_metrics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/metrics.json": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Metrics Json */
+        get: operations["metrics_json_internal_metrics_json_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/internal/events": {
         parameters: {
             query?: never;
@@ -122,6 +310,142 @@ export interface paths {
         get: operations["event_log_page_internal_events_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/players": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Players Page */
+        get: operations["players_page_internal_players_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/players/{player_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Player Detail Page */
+        get: operations["player_detail_page_internal_players__player_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/players/{player_id}/edit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Edit Player */
+        post: operations["edit_player_internal_players__player_id__edit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/players/{player_id}/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Delete Player */
+        post: operations["delete_player_internal_players__player_id__delete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/scores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Scores Page */
+        get: operations["scores_page_internal_scores_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/scores/{score_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Score Detail Page */
+        get: operations["score_detail_page_internal_scores__score_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/scores/{score_id}/edit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Edit Score */
+        post: operations["edit_score_internal_scores__score_id__edit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/scores/{score_id}/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Delete Score */
+        post: operations["delete_score_internal_scores__score_id__delete_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -149,6 +473,21 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** Body_delete_score_internal_scores__score_id__delete_post */
+        Body_delete_score_internal_scores__score_id__delete_post: {
+            /** Return To */
+            return_to?: string | null;
+        };
+        /** Body_edit_player_internal_players__player_id__edit_post */
+        Body_edit_player_internal_players__player_id__edit_post: {
+            /** Name */
+            name: string;
+        };
+        /** Body_edit_score_internal_scores__score_id__edit_post */
+        Body_edit_score_internal_scores__score_id__edit_post: {
+            /** Streak */
+            streak: number;
+        };
         /**
          * CountryPublic
          * @description A country as shown before a guess — population deliberately absent.
@@ -174,6 +513,155 @@ export interface components {
             flag_file_path: string;
             /** Population */
             population: number;
+        };
+        /** DailyAttemptSummary */
+        DailyAttemptSummary: {
+            /** Attempt Id */
+            attempt_id: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "in_progress" | "lost" | "perfect";
+            /** Correct Count */
+            correct_count: number;
+            /** Total Pairs */
+            total_pairs: number;
+            /**
+             * Ranked
+             * @default false
+             */
+            ranked: boolean;
+            /** Rank */
+            rank?: number | null;
+        };
+        /** DailyGuessRequest */
+        DailyGuessRequest: {
+            /** Attempt Id */
+            attempt_id: number;
+            /** Visitor Id */
+            visitor_id: string;
+            /** Selected Country Id */
+            selected_country_id: number;
+        };
+        /** DailyGuessResponse */
+        DailyGuessResponse: {
+            /** Correct */
+            correct: boolean;
+            selected: components["schemas"]["CountryReveal"];
+            other: components["schemas"]["CountryReveal"];
+            /** Score */
+            score: number;
+            /** Total Pairs */
+            total_pairs: number;
+            /** Pair Index */
+            pair_index: number;
+            /** Next Pair */
+            next_pair?: components["schemas"]["CountryPublic"][] | null;
+            /**
+             * Finished
+             * @default false
+             */
+            finished: boolean;
+            /**
+             * Perfect
+             * @default false
+             */
+            perfect: boolean;
+            /**
+             * Ranked
+             * @default false
+             */
+            ranked: boolean;
+            /** Rank */
+            rank?: number | null;
+        };
+        /** DailyLeaderboardEntry */
+        DailyLeaderboardEntry: {
+            /** Attempt Id */
+            attempt_id: number;
+            /** Player Name */
+            player_name?: string | null;
+            /** Correct Count */
+            correct_count: number;
+            /** Total Pairs */
+            total_pairs: number;
+            /** Duration Seconds */
+            duration_seconds: number;
+            /**
+             * Finished At
+             * Format: date-time
+             */
+            finished_at: string;
+        };
+        /** DailyNameRequest */
+        DailyNameRequest: {
+            /** Visitor Id */
+            visitor_id: string;
+            /** Player Name */
+            player_name: string;
+        };
+        /** DailyNameResponse */
+        DailyNameResponse: {
+            /** Attempt Id */
+            attempt_id: number;
+            /** Player Name */
+            player_name: string;
+            /** Rank */
+            rank?: number | null;
+        };
+        /** DailyStartRequest */
+        DailyStartRequest: {
+            /** Visitor Id */
+            visitor_id: string;
+            /** Session Id */
+            session_id?: string | null;
+        };
+        /** DailyStartResponse */
+        DailyStartResponse: {
+            /** Attempt Id */
+            attempt_id: number;
+            /** Session Id */
+            session_id: string;
+            /**
+             * Eastern Date
+             * Format: date
+             */
+            eastern_date: string;
+            theme: components["schemas"]["DailyThemePublic"];
+            /** Ranked */
+            ranked: boolean;
+            /** Pair Index */
+            pair_index: number;
+            /** Total Pairs */
+            total_pairs: number;
+            /** Slots */
+            slots: components["schemas"]["CountryPublic"][];
+        };
+        /** DailyStatusResponse */
+        DailyStatusResponse: {
+            /** Available */
+            available: boolean;
+            /**
+             * Eastern Date
+             * Format: date
+             */
+            eastern_date: string;
+            theme?: components["schemas"]["DailyThemePublic"] | null;
+            attempt?: components["schemas"]["DailyAttemptSummary"] | null;
+        };
+        /** DailyThemePublic */
+        DailyThemePublic: {
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+            /** Blurb */
+            blurb: string;
+            /** Pair Count */
+            pair_count: number;
+            /** Country Count */
+            country_count: number;
         };
         /** EventRead */
         EventRead: {
@@ -217,6 +705,8 @@ export interface components {
             other_rounds_on_screen: number;
             /** Session Id */
             session_id?: string | null;
+            /** Visitor Id */
+            visitor_id?: string | null;
             /**
              * Streak Before
              * @default 0
@@ -229,9 +719,23 @@ export interface components {
             correct: boolean;
             selected: components["schemas"]["CountryReveal"];
             other: components["schemas"]["CountryReveal"];
-            replacement: components["schemas"]["CountryPublic"] | null;
-            /** Replaced Country Id */
-            replaced_country_id?: number | null;
+            /**
+             * Score
+             * @default 0
+             */
+            score: number;
+            /**
+             * Finished
+             * @default false
+             */
+            finished: boolean;
+            /**
+             * Perfect
+             * @default false
+             */
+            perfect: boolean;
+            /** Next Pair */
+            next_pair?: components["schemas"]["CountryPublic"][] | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -258,6 +762,8 @@ export interface components {
             streak: number;
             /** Session Id */
             session_id?: string | null;
+            /** Visitor Id */
+            visitor_id?: string | null;
         };
         /** ScoreRead */
         ScoreRead: {
@@ -290,6 +796,8 @@ export interface components {
             event_type: "page_viewed" | "session_ended" | "client_error";
             /** Session Id */
             session_id?: string | null;
+            /** Visitor Id */
+            visitor_id?: string | null;
             /** Details */
             details?: {
                 [key: string]: unknown;
@@ -350,6 +858,38 @@ export interface operations {
             };
         };
     };
+    leaderboard_window_api_scores_leaderboard_get: {
+        parameters: {
+            query?: {
+                window?: "daily" | "weekly" | "all_time";
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScoreRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     leaderboard_api_scores_top_get: {
         parameters: {
             query?: {
@@ -385,6 +925,7 @@ export interface operations {
         parameters: {
             query?: {
                 session_id?: string | null;
+                visitor_id?: string | null;
                 source?: "initial" | "play_again" | "retry";
             };
             header?: never;
@@ -446,6 +987,169 @@ export interface operations {
             };
         };
     };
+    daily_status_api_game_daily_status_get: {
+        parameters: {
+            query: {
+                visitor_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DailyStatusResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_daily_api_game_daily_start_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DailyStartRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DailyStartResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_daily_guess_api_game_daily_guess_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DailyGuessRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DailyGuessResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    claim_daily_name_api_game_daily__attempt_id__name_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attempt_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DailyNameRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DailyNameResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    daily_leaderboard_api_game_daily_leaderboard_get: {
+        parameters: {
+            query?: {
+                eastern_date?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DailyLeaderboardEntry"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     record_client_event_api_telemetry_post: {
         parameters: {
             query?: never;
@@ -479,6 +1183,108 @@ export interface operations {
             };
         };
     };
+    internal_home_internal__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    internal_home_internal_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    metrics_page_internal_metrics_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    metrics_json_internal_metrics_json_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     event_log_page_internal_events_get: {
         parameters: {
             query?: {
@@ -493,6 +1299,272 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    players_page_internal_players_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    player_detail_page_internal_players__player_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                player_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_player_internal_players__player_id__edit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                player_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/x-www-form-urlencoded": components["schemas"]["Body_edit_player_internal_players__player_id__edit_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_player_internal_players__player_id__delete_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                player_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    scores_page_internal_scores_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                player_id?: number | null;
+                min_streak?: number | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    score_detail_page_internal_scores__score_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                score_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_score_internal_scores__score_id__edit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                score_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/x-www-form-urlencoded": components["schemas"]["Body_edit_score_internal_scores__score_id__edit_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_score_internal_scores__score_id__delete_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                score_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/x-www-form-urlencoded": components["schemas"]["Body_delete_score_internal_scores__score_id__delete_post"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

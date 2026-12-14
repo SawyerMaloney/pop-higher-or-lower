@@ -2,10 +2,15 @@ import os
 from collections.abc import Generator
 from pathlib import Path
 
+from dotenv import load_dotenv
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+# Local secrets/config (gitignored .env at the project root). Real
+# environment variables take precedence (override=False).
+load_dotenv(PROJECT_ROOT / ".env", override=False)
 
 DATABASE_URL = os.environ.get("DATABASE_URL", f"sqlite:///{PROJECT_ROOT / 'app.db'}")
 

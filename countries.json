@@ -539,9 +539,9 @@
     "population": 26498823,
     "flag_file_path": "flags/north-korea.svg"
   },
-  "North Macedonia": {
+  "North Macedonia (Greece)": {
     "population": 1824359,
-    "flag_file_path": "flags/north-macedonia.svg"
+    "flag_file_path": "flags/north-macedonia-greece.svg"
   },
   "Norway": {
     "population": 5572279,
@@ -670,6 +670,10 @@
   "Somalia": {
     "population": 19009151,
     "flag_file_path": "flags/somalia.svg"
+  },
+  "Somaliland": {
+    "population": 6200000,
+    "flag_file_path": "flags/somaliland.svg"
   },
   "South Africa": {
     "population": 64007187,

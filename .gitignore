@@ -1,6 +1,7 @@
 .venv/
 __pycache__/
 *.py[cod]
+.env
 
 # Local SQLite database (single file, created by init_db on startup)
 *.db

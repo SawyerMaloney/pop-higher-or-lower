@@ -1,0 +1,187 @@
+{% extends "internal/base.html" %}
+{% block title %}Metrics — pop-higher-or-lower{% endblock %}
+{% block extra_css %}
+      .range { display: flex; gap: 0.5rem; margin: 0.75rem 0 1.25rem; align-items: center; }
+      .range a { color: #9fb0c3; text-decoration: none; border: 1px solid #2b3644; border-radius: 999px; padding: 0.25rem 0.8rem; }
+      .range a.active { color: #e5e7eb; border-color: #60a5fa; background: #16202e; }
+      .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.8rem; margin-bottom: 1.5rem; }
+      .stat { background: #11161f; border: 1px solid #2b3644; border-radius: 12px; padding: 0.9rem 1rem; }
+      .stat .value { font-size: 1.6rem; font-weight: 800; }
+      .stat .label { color: #8b98a9; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; margin-top: 0.2rem; }
+      .stat .delta { font-size: 0.82rem; margin-top: 0.3rem; color: #9fb0c3; }
+      .stat .delta.up { color: #4ade80; } .stat .delta.down { color: #f87171; }
+      section.chart { background: #11161f; border: 1px solid #2b3644; border-radius: 14px; padding: 1.1rem 1.25rem; margin-bottom: 1.25rem; }
+      section.chart h2 { margin-top: 0; font-size: 1rem; }
+      .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+      @media (max-width: 800px) { .grid2 { grid-template-columns: 1fr; } }
+      .bar-row { display: grid; grid-template-columns: 150px 1fr 110px; gap: 0.6rem; align-items: center; margin: 0.35rem 0; font-size: 0.88rem; }
+      .bar-track { background: #0f172a; border-radius: 6px; height: 16px; overflow: hidden; }
+      .bar-fill { height: 100%; background: #60a5fa; border-radius: 6px; }
+      .bar-fill.green { background: #22c55e; }
+      .bar-value { color: #9fb0c3; font-variant-numeric: tabular-nums; }
+      svg text { fill: #8b98a9; font-size: 11px; }
+      .legend { display: flex; gap: 1.25rem; color: #9fb0c3; font-size: 0.85rem; margin-bottom: 0.5rem; }
+      .legend .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 0.35rem; vertical-align: -1px; }
+{% endblock %}
+{% block content %}
+    <h1>Metrics dashboard</h1>
+    <p class="muted">Last {{ days }} day(s). Visitors = distinct browser IDs (localStorage); sessions = distinct runs; players = distinct saved-score owners.</p>
+
+    <div class="range">
+      {% for d in [7, 30, 90] %}
+      <a href="/internal/metrics?days={{ d }}" class="{{ 'active' if d == days else '' }}">{{ d }}d</a>
+      {% endfor %}
+      <a href="/internal/metrics.json?days={{ days }}">JSON</a>
+    </div>
+
+    <div class="stats">
+      {% set t = metrics.totals %}
+      {% set dl = metrics.deltas %}
+      <div class="stat"><div class="value">{{ t.visitors }}</div><div class="label">Visitors</div><div class="delta {{ 'up' if dl.visitors > 0 else 'down' if dl.visitors < 0 else '' }}">{{ '+' if dl.visitors > 0 else '' }}{{ dl.visitors }} vs prev {{ days }}d</div></div>
+      <div class="stat"><div class="value">{{ t.sessions }}</div><div class="label">Sessions</div><div class="delta {{ 'up' if dl.sessions > 0 else 'down' if dl.sessions < 0 else '' }}">{{ '+' if dl.sessions > 0 else '' }}{{ dl.sessions }} vs prev</div></div>
+      <div class="stat"><div class="value">{{ t.games_started }}</div><div class="label">Games started</div><div class="delta {{ 'up' if dl.games_started > 0 else 'down' if dl.games_started < 0 else '' }}">{{ '+' if dl.games_started > 0 else '' }}{{ dl.games_started }} vs prev</div></div>
+      <div class="stat"><div class="value">{{ t.guesses }}</div><div class="label">Guesses</div><div class="delta">{{ t.correct_rate }}% correct</div></div>
+      <div class="stat"><div class="value">{{ t.scores_saved }}</div><div class="label">Scores saved</div><div class="delta {{ 'up' if dl.scores_saved > 0 else 'down' if dl.scores_saved < 0 else '' }}">{{ '+' if dl.scores_saved > 0 else '' }}{{ dl.scores_saved }} vs prev</div></div>
+      <div class="stat"><div class="value">{{ t.distinct_players }}</div><div class="label">Players</div><div class="delta">{{ metrics.visitors.new }} new / {{ metrics.visitors.returning }} returning visitors</div></div>
+      <div class="stat"><div class="value">{{ t.best_streak }}</div><div class="label">Best streak</div><div class="delta">in window</div></div>
+      <div class="stat"><div class="value">{{ t.events }}</div><div class="label">Events</div><div class="delta">all types</div></div>
+    </div>
+
+    <section class="chart">
+      <h2>Activity per day</h2>
+      <div class="legend">
+        <span><span class="sw" style="background:#60a5fa"></span>Sessions</span>
+        <span><span class="sw" style="background:#22c55e"></span>Games started</span>
+      </div>
+      {% set daily = metrics.daily %}
+      {% set n = daily | length %}
+      {% set slot = 580 / n %}
+      <svg viewBox="0 0 640 230" width="100%" role="img" aria-label="Daily sessions and games chart">
+        <line x1="40" y1="190" x2="620" y2="190" stroke="#2b3644" stroke-width="1"/>
+        <text x="2" y="20">{{ metrics.daily_max }}</text>
+        {% for d in daily %}
+          {% set x = 40 + loop.index0 * slot %}
+          {% set sh = 180 * d.sessions / metrics.daily_max %}
+          {% set gh = 180 * d.games / metrics.daily_max %}
+          <rect x="{{ x + 1 }}" y="{{ 190 - sh }}" width="{{ slot / 2 - 2 }}" height="{{ sh }}" fill="#60a5fa" rx="2"/>
+          <rect x="{{ x + slot / 2 }}" y="{{ 190 - gh }}" width="{{ slot / 2 - 2 }}" height="{{ gh }}" fill="#22c55e" rx="2"/>
+          {% if loop.index0 % (n // 7 or 1) == 0 or loop.first %}
+          <text x="{{ x + slot / 2 }}" y="208" text-anchor="middle">{{ d.label }}</text>
+          {% endif %}
+        {% endfor %}
+      </svg>
+    </section>
+
+    <div class="grid2">
+      <section class="chart">
+        <h2>Funnel (sessions reaching each stage)</h2>
+        {% for stage in metrics.funnel %}
+        <div class="bar-row">
+          <span>{{ stage.label }}</span>
+          <div class="bar-track"><div class="bar-fill" style="width: {{ stage.pct_of_first }}%"></div></div>
+          <span class="bar-value">{{ stage.count }} · {{ stage.pct_of_first }}%{% if stage.step_pct is not none %} (step {{ stage.step_pct }}%){% endif %}</span>
+        </div>
+        {% endfor %}
+      </section>
+
+      <section class="chart">
+        <h2>Guesses per session</h2>
+        {% set mx = metrics.guesses_histogram | map(attribute='count') | max or 1 %}
+        {% for b in metrics.guesses_histogram %}
+        <div class="bar-row">
+          <span>{{ b.label }}</span>
+          <div class="bar-track"><div class="bar-fill green" style="width: {{ 100 * b.count / mx }}%"></div></div>
+          <span class="bar-value">{{ b.count }}</span>
+        </div>
+        {% endfor %}
+      </section>
+    </div>
+
+    <div class="grid2">
+      <section class="chart">
+        <h2>Saved streak distribution</h2>
+        {% set mx = metrics.streak_histogram | map(attribute='count') | max or 1 %}
+        {% for b in metrics.streak_histogram %}
+        <div class="bar-row">
+          <span>{{ b.label }}</span>
+          <div class="bar-track"><div class="bar-fill green" style="width: {{ 100 * b.count / mx }}%"></div></div>
+          <span class="bar-value">{{ b.count }}</span>
+        </div>
+        {% endfor %}
+      </section>
+
+      <section class="chart">
+        <h2>Returning visitors</h2>
+        <p class="muted" style="margin-top:0">{{ metrics.visitors.new }} new · {{ metrics.visitors.returning }} returning in window</p>
+        {% set mx = metrics.sessions_per_visitor | map(attribute='count') | max or 1 %}
+        {% for b in metrics.sessions_per_visitor %}
+        <div class="bar-row">
+          <span>{{ b.label }} session(s)</span>
+          <div class="bar-track"><div class="bar-fill" style="width: {{ 100 * b.count / mx }}%"></div></div>
+          <span class="bar-value">{{ b.count }} visitors</span>
+        </div>
+        {% endfor %}
+        <h2 style="margin-top:1.25rem">Device split (sessions)</h2>
+        {% set mx = metrics.device_split | map(attribute='count') | max or 1 %}
+        {% for b in metrics.device_split %}
+        <div class="bar-row">
+          <span>{{ b.label }}</span>
+          <div class="bar-track"><div class="bar-fill" style="width: {{ 100 * b.count / mx }}%"></div></div>
+          <span class="bar-value">{{ b.count }} · {{ b.pct }}%</span>
+        </div>
+        {% endfor %}
+      </section>
+    </div>
+
+    <div class="grid2">
+      <section class="chart">
+        <h2>Most exposed countries</h2>
+        {% set mx = metrics.top_countries | map(attribute='count') | max or 1 %}
+        {% for c in metrics.top_countries %}
+        <div class="bar-row">
+          <span>{{ c.name }}</span>
+          <div class="bar-track"><div class="bar-fill" style="width: {{ 100 * c.count / mx }}%"></div></div>
+          <span class="bar-value">{{ c.count }} rounds</span>
+        </div>
+        {% else %}
+        <p class="muted">No exposures in window.</p>
+        {% endfor %}
+      </section>
+
+      <section class="chart">
+        <h2>Most misleading picks</h2>
+        <p class="muted" style="margin-top:0">Countries players pick as higher but are wrong most often (≥3 picks).</p>
+        <table>
+          <thead><tr><th>Country</th><th>Picks</th><th>Correct</th></tr></thead>
+          <tbody>
+            {% for r in metrics.country_record %}
+            <tr><td>{{ r.name }}</td><td>{{ r.total }}</td><td>{{ r.correct_pct }}%</td></tr>
+            {% else %}
+            <tr><td colspan="3" class="muted">Not enough data yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </section>
+    </div>
+
+    <section class="chart">
+      <h2>Recent sessions</h2>
+      <table>
+        <thead><tr><th>Session</th><th>Last activity (UTC)</th><th>Guesses</th><th>Streak</th><th>Player</th><th>Outcome</th></tr></thead>
+        <tbody>
+          {% for s in metrics.recent_sessions %}
+          <tr>
+            <td><code>{{ s.session_id[:8] }}…</code></td>
+            <td>{{ s.last_at }}</td>
+            <td>{{ s.guesses }}</td>
+            <td>{{ s.streak }}</td>
+            <td>{% if s.player %}<a href="/internal/players">{{ s.player }}</a>{% endif %}</td>
+            <td>{{ s.outcome }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="6" class="muted">No sessions in window.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+{% endblock %}

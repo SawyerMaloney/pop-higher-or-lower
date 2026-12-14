@@ -1,7 +1,38 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { getTopScores, makeGuess, saveScore, sendTelemetry, startGame } from "./api/client";
-import type { CountryPublic, ScoreRead } from "./api/client";
+import {
+  claimDailyName,
+  getDailyLeaderboard,
+  getDailyStatus,
+  getLeaderboard,
+  guessDaily,
+  makeGuess,
+  saveScore,
+  sendTelemetry,
+  startDaily,
+  startGame,
+} from "./api/client";
+import type {
+  CountryPublic,
+  DailyGuessResponse,
+  DailyLeaderboardEntry,
+  DailyThemePublic,
+  GuessResponse,
+  LeaderboardWindow,
+  ScoreRead,
+} from "./api/client";
+
+// Daily mode ships dark behind this flag (VITE_DAILY_ENABLED=true to enable
+// in a dev/build). No Daily button renders while it is off.
+const DAILY_ENABLED = import.meta.env.VITE_DAILY_ENABLED === "true";
+
+type Mode = "free" | "daily";
+
+interface DailyAttemptState {
+  attemptId: number;
+  ranked: boolean;
+  totalPairs: number;
+}
 
 interface Slot {
   country: CountryPublic;
@@ -21,6 +52,54 @@ const freshSlot = (country: CountryPublic): Slot => ({
 
 const fmt = (n: number) => n.toLocaleString("en-US");
 
+/**
+ * Shared slot transition for both modes: a slot whose country survives into
+ * the next pair keeps its revealed population and ages one round (free
+ * play); a slot whose country is gone takes the next incoming country
+ * (free-play replacement, or both slots in daily's disjoint pairs).
+ */
+function applyNextPair(prev: Slot[], nextPair: CountryPublic[]): Slot[] {
+  const incoming = nextPair.filter(
+    (c) => !prev.some((s) => s.country.id === c.id),
+  );
+  return prev.map((slot) => {
+    if (nextPair.some((c) => c.id === slot.country.id)) {
+      return { ...slot, roundsOnScreen: slot.roundsOnScreen + 1, outcome: null, selected: false };
+    }
+    const fresh = incoming.shift();
+    return fresh ? freshSlot(fresh) : slot;
+  });
+}
+
+const fmtDuration = (seconds: number) => {
+  const s = Math.round(seconds);
+  return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${s % 60}s`;
+};
+
+const HOW_TO_PLAY_KEY = "pop-higher-or-lower:how-to-play:v1";
+const VISITOR_ID_KEY = "pop-higher-or-lower:visitor_id";
+
+function getOrCreateVisitorId(): string {
+  try {
+    let v = localStorage.getItem(VISITOR_ID_KEY);
+    if (!v) {
+      v = crypto.randomUUID();
+      localStorage.setItem(VISITOR_ID_KEY, v);
+    }
+    return v;
+  } catch {
+    return crypto.randomUUID();
+  }
+}
+
+function hasSeenHowToPlay(): boolean {
+  try {
+    return localStorage.getItem(HOW_TO_PLAY_KEY) !== null;
+  } catch {
+    return true; // storage unavailable: don't nag every load
+  }
+}
+
 export default function App() {
   const [slots, setSlots] = useState<Slot[]>([]);
   const [score, setScore] = useState(0);
@@ -31,15 +110,49 @@ export default function App() {
   const [playerName, setPlayerName] = useState("");
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [showHowToPlay, setShowHowToPlay] = useState(() => !hasSeenHowToPlay());
   const [leaderboard, setLeaderboard] = useState<ScoreRead[]>([]);
+  const [boardWindow, setBoardWindow] = useState<LeaderboardWindow>("daily");
   const [leaderboardError, setLeaderboardError] = useState<string | null>(null);
-  const sessionIdRef = useRef(crypto.randomUUID());
+  const [visitorId] = useState(getOrCreateVisitorId);
+  const [mode, setMode] = useState<Mode>("free");
+  const modeRef = useRef<Mode>("free");
+  const [dailyAvailable, setDailyAvailable] = useState(false);
+  const [dailyTheme, setDailyTheme] = useState<DailyThemePublic | null>(null);
+  const [dailyAttempt, setDailyAttempt] = useState<DailyAttemptState | null>(null);
+  const dailyAttemptRef = useRef<DailyAttemptState | null>(null);
+  const [dailyPerfect, setDailyPerfect] = useState(false);
+  const [dailyRank, setDailyRank] = useState<number | null>(null);
+  const [dailyBoard, setDailyBoard] = useState<DailyLeaderboardEntry[]>([]);
+  const [dailyBoardError, setDailyBoardError] = useState<string | null>(null);
+  const sessionIdRef = useRef<string>(crypto.randomUUID());
   const scoreRef = useRef(0);
   const guessesRef = useRef(0);
   const pageViewedRef = useRef(false);
 
-  const loadGame = useCallback(
-    async (source: "initial" | "play_again" | "retry" = "initial") => {
+  const closeHowToPlay = useCallback(() => {
+    try {
+      localStorage.setItem(HOW_TO_PLAY_KEY, "seen");
+    } catch {
+      // storage unavailable; modal simply reappears next load
+    }
+    setShowHowToPlay(false);
+  }, []);
+
+  useEffect(() => {
+    if (!showHowToPlay) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeHowToPlay();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [showHowToPlay, closeHowToPlay]);
+
+  const loadSession = useCallback(
+    async (
+      source: "initial" | "play_again" | "retry" = "initial",
+      targetMode: Mode = modeRef.current,
+    ) => {
       if (source === "play_again") sessionIdRef.current = crypto.randomUUID();
       scoreRef.current = 0;
       guessesRef.current = 0;
@@ -49,9 +162,30 @@ export default function App() {
       setScore(0);
       setLocked(false);
       setSaveMessage(null);
+      setDailyPerfect(false);
+      setDailyRank(null);
       try {
-        const { countries } = await startGame(sessionIdRef.current, source);
-        setSlots(countries.map(freshSlot));
+        if (targetMode === "daily" && DAILY_ENABLED) {
+          const res = await startDaily({
+            visitor_id: visitorId,
+            session_id: sessionIdRef.current,
+          });
+          sessionIdRef.current = res.session_id;
+          const attempt: DailyAttemptState = {
+            attemptId: res.attempt_id,
+            ranked: res.ranked,
+            totalPairs: res.total_pairs,
+          };
+          dailyAttemptRef.current = attempt;
+          setDailyAttempt(attempt);
+          setDailyTheme(res.theme);
+          setSlots(res.slots.map(freshSlot));
+        } else {
+          dailyAttemptRef.current = null;
+          setDailyAttempt(null);
+          const { countries } = await startGame(sessionIdRef.current, source, visitorId);
+          setSlots(countries.map(freshSlot));
+        }
       } catch (err) {
         setError(err instanceof Error ? err.message : "Failed to start game");
         setSlots([]);
@@ -59,12 +193,55 @@ export default function App() {
         setLoading(false);
       }
     },
-    [],
+    [visitorId],
   );
 
   useEffect(() => {
-    void loadGame();
-  }, [loadGame]);
+    void loadSession();
+  }, [loadSession]);
+
+  // Feature-flagged daily availability: no Daily button unless enabled in
+  // the build *and* a theme is scheduled for today (Eastern).
+  useEffect(() => {
+    if (!DAILY_ENABLED) return;
+    let cancelled = false;
+    getDailyStatus(visitorId)
+      .then((s) => {
+        if (!cancelled && s.available) {
+          setDailyAvailable(true);
+          setDailyTheme(s.theme ?? null);
+        }
+      })
+      .catch(() => {
+        // Fail closed: hide daily, free play keeps working.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [visitorId]);
+
+  const switchMode = useCallback(
+    (next: Mode) => {
+      if (next === modeRef.current) return;
+      modeRef.current = next;
+      setMode(next);
+      void loadSession("initial", next);
+    },
+    [loadSession],
+  );
+
+  const loadDailyBoard = useCallback(async () => {
+    try {
+      setDailyBoard(await getDailyLeaderboard());
+      setDailyBoardError(null);
+    } catch (err) {
+      setDailyBoardError(err instanceof Error ? err.message : "Failed to load daily board");
+    }
+  }, []);
+
+  useEffect(() => {
+    if (gameOver && mode === "daily") void loadDailyBoard();
+  }, [gameOver, mode, loadDailyBoard]);
 
   // Telemetry: page_viewed once, client errors, and a best-effort
   // session_ended beacon on pagehide. Never blocks or breaks gameplay.
@@ -74,6 +251,7 @@ export default function App() {
       void sendTelemetry({
         event_type: "page_viewed",
         session_id: sessionIdRef.current,
+        visitor_id: visitorId,
         details: {
           path: window.location.pathname,
           viewport: window.innerWidth < 900 ? "mobile" : "desktop",
@@ -84,6 +262,7 @@ export default function App() {
       void sendTelemetry({
         event_type: "client_error",
         session_id: sessionIdRef.current,
+        visitor_id: visitorId,
         details: { message: e.message, source: e.filename, line: e.lineno },
       });
     };
@@ -91,6 +270,7 @@ export default function App() {
       void sendTelemetry({
         event_type: "client_error",
         session_id: sessionIdRef.current,
+        visitor_id: visitorId,
         details: { message: String(e.reason) },
       });
     };
@@ -99,6 +279,7 @@ export default function App() {
         {
           event_type: "session_ended",
           session_id: sessionIdRef.current,
+          visitor_id: visitorId,
           details: { streak: scoreRef.current, guesses: guessesRef.current },
         },
         { beacon: true },
@@ -116,14 +297,14 @@ export default function App() {
 
   const loadLeaderboard = useCallback(async () => {
     try {
-      setLeaderboard(await getTopScores(10));
+      setLeaderboard(await getLeaderboard(boardWindow, 10));
       setLeaderboardError(null);
     } catch (err) {
       setLeaderboardError(
         err instanceof Error ? err.message : "Failed to load scores",
       );
     }
-  }, []);
+  }, [boardWindow]);
 
   useEffect(() => {
     void loadLeaderboard();
@@ -136,16 +317,28 @@ export default function App() {
     setLocked(true);
     setError(null);
 
-    let result;
+    const currentMode = modeRef.current;
+    const attempt = dailyAttemptRef.current;
+    let result: GuessResponse | DailyGuessResponse;
     try {
-      result = await makeGuess({
-        selected_country_id: selected.country.id,
-        other_country_id: other.country.id,
-        selected_rounds_on_screen: selected.roundsOnScreen,
-        other_rounds_on_screen: other.roundsOnScreen,
-        session_id: sessionIdRef.current,
-        streak_before: score,
-      });
+      if (currentMode === "daily") {
+        if (!attempt) throw new Error("Daily attempt missing — please retry");
+        result = await guessDaily({
+          attempt_id: attempt.attemptId,
+          visitor_id: visitorId,
+          selected_country_id: selected.country.id,
+        });
+      } else {
+        result = await makeGuess({
+          selected_country_id: selected.country.id,
+          other_country_id: other.country.id,
+          selected_rounds_on_screen: selected.roundsOnScreen,
+          other_rounds_on_screen: other.roundsOnScreen,
+          session_id: sessionIdRef.current,
+          visitor_id: visitorId,
+          streak_before: score,
+        });
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Guess failed");
       setLocked(false);
@@ -169,34 +362,31 @@ export default function App() {
     );
 
     if (!result.correct) {
+      scoreRef.current = result.score;
+      setScore(result.score);
+      setDailyPerfect(false);
       // Let the reveal/shake play out before the game-over overlay lands.
       window.setTimeout(() => setGameOver(true), 1200);
       return; // locked stays true; game over
     }
 
-    scoreRef.current += 1;
-    setScore(scoreRef.current);
+    scoreRef.current = result.score;
+    setScore(result.score);
 
-    // Both cards completed another round; the replacement takes over from
-    // the longest-on-screen card (server decides, ties go to the loser).
-    // The card that stays keeps its revealed population and incremented age.
-    const replacedId = result.replaced_country_id ?? other.country.id;
-    const replacement = result.replacement;
-    setSlots((prev) =>
-      prev.map((slot) => ({
-        ...slot,
-        roundsOnScreen: slot.roundsOnScreen + 1,
-      })),
-    );
+    if (result.finished) {
+      // Daily perfect run: every pair answered correctly.
+      const dailyResult = result as DailyGuessResponse;
+      setDailyPerfect(true);
+      setDailyRank(dailyResult.rank ?? null);
+      window.setTimeout(() => setGameOver(true), 1200);
+      return; // locked stays true; game over
+    }
+
+    // Shared transition: staying slot keeps its revealed population and
+    // ages; replaced slot (or both, in daily) takes the incoming country.
+    const nextPair = result.next_pair ?? null;
     window.setTimeout(() => {
-      setSlots((prev) =>
-        prev.map((slot) => {
-          if (slot.country.id === replacedId && replacement) {
-            return freshSlot(replacement);
-          }
-          return { ...slot, outcome: null, selected: false };
-        }),
-      );
+      if (nextPair) setSlots((prev) => applyNextPair(prev, nextPair));
       setLocked(false);
     }, 1400);
   }
@@ -212,9 +402,29 @@ export default function App() {
         player_name: name,
         streak: score,
         session_id: sessionIdRef.current,
+        visitor_id: visitorId,
       });
-      setSaveMessage(`Score saved. Thanks, ${name}!`);
+      setSaveMessage("Saved ✓");
       void loadLeaderboard();
+    } catch (err) {
+      setSaveMessage(err instanceof Error ? err.message : "Save failed");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function onClaimDailyName(event: FormEvent) {
+    event.preventDefault();
+    const name = playerName.trim();
+    const attempt = dailyAttemptRef.current;
+    if (!name || !attempt || saving) return;
+    setSaving(true);
+    setSaveMessage(null);
+    try {
+      const res = await claimDailyName(attempt.attemptId, visitorId, name);
+      setDailyRank(res.rank ?? dailyRank);
+      setSaveMessage(res.rank ? `Saved ✓ — rank #${res.rank} today` : "Saved ✓");
+      void loadDailyBoard();
     } catch (err) {
       setSaveMessage(err instanceof Error ? err.message : "Save failed");
     } finally {
@@ -225,14 +435,56 @@ export default function App() {
   return (
     <div className="app">
       <header className="hud">
-        <div className="title">Higher or Lower?</div>
-        <div className="score-pill">Score {score}</div>
+        <div className="wordmark">
+          <span className="wm-eyebrow">A population game</span>
+          <span className="wm-title">Higher or Lower</span>
+        </div>
+        <div className="hud-actions">
+          <button
+            type="button"
+            className="help-button"
+            aria-label="How to play"
+            onClick={() => setShowHowToPlay(true)}
+          >
+            ?
+          </button>
+          <div className="score-pill">
+            {mode === "daily"
+              ? `${score}/${dailyAttempt?.totalPairs ?? dailyTheme?.pair_count ?? "?"}`
+              : `Streak ${score}`}
+          </div>
+        </div>
       </header>
+
+      {DAILY_ENABLED && dailyAvailable && (
+        <div className="mode-tabs" role="group" aria-label="Game mode">
+          <button
+            type="button"
+            className={mode === "free" ? "active" : undefined}
+            aria-pressed={mode === "free"}
+            onClick={() => switchMode("free")}
+          >
+            Free play
+          </button>
+          <button
+            type="button"
+            className={mode === "daily" ? "active" : undefined}
+            aria-pressed={mode === "daily"}
+            onClick={() => switchMode("daily")}
+          >
+            Daily{dailyTheme ? ` · ${dailyTheme.title}` : ""}
+          </button>
+        </div>
+      )}
+
+      {mode === "daily" && dailyTheme && (
+        <div className="daily-theme-line">{dailyTheme.blurb}</div>
+      )}
 
       {error && (
         <div className="banner" role="alert">
           <span>{error}</span>
-          <button type="button" onClick={() => void loadGame("retry")}>
+          <button type="button" onClick={() => void loadSession("retry")}>
             Retry
           </button>
         </div>
@@ -264,21 +516,49 @@ export default function App() {
                 ? "?"
                 : fmt(slot.revealedPopulation)}
             </span>
-            <span className="hint">Select if higher</span>
           </button>
         ))}
       </main>
 
-      {gameOver && (
+      {showHowToPlay && (
+        <div
+          className="overlay"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) closeHowToPlay();
+          }}
+        >
+          <section
+            className="sheet how-to-play"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="how-to-play-title"
+          >
+            <h2 id="how-to-play-title">How to play</h2>
+            <p className="how-to-intro">
+              Tap the country with the higher population. Keep guessing
+              until you get one wrong.
+            </p>
+            <button type="button" className="play-again" autoFocus onClick={closeHowToPlay}>
+              Start playing
+            </button>
+          </section>
+        </div>
+      )}
+
+      {gameOver && mode === "free" && (
         <div className="overlay">
           <section className="sheet" aria-label="Game over">
             <h2>Game over</h2>
             <p className="final-score">
-              Final score: <strong>{score}</strong>
+              {score === 1 ? (
+                <>You got <strong>1</strong> right</>
+              ) : (
+                <>You got <strong>{score}</strong> in a row</>
+              )}
             </p>
             <form onSubmit={onSaveScore}>
               <label>
-                Your name to save your score
+                Name for the leaderboard
                 <input
                   type="text"
                   maxLength={100}
@@ -288,17 +568,36 @@ export default function App() {
                 />
               </label>
               <button type="submit" disabled={saving || saveMessage !== null}>
-                Save score
+                Save streak
               </button>
             </form>
             {saveMessage && <p className="save-message" role="status">{saveMessage}</p>}
 
             <section className="leaderboard" aria-label="Top scores">
-              <h3>Top scores</h3>
+              <h3>Longest streaks</h3>
+              <div className="board-tabs" role="group" aria-label="Leaderboard window">
+                {(["daily", "weekly", "all_time"] as const).map((w) => (
+                  <button
+                    key={w}
+                    type="button"
+                    className={w === boardWindow ? "active" : undefined}
+                    aria-pressed={w === boardWindow}
+                    onClick={() => setBoardWindow(w)}
+                  >
+                    {w === "all_time" ? "All-time" : w[0].toUpperCase() + w.slice(1)}
+                  </button>
+                ))}
+              </div>
               {leaderboardError ? (
                 <p className="error" role="alert">{leaderboardError}</p>
               ) : leaderboard.length === 0 ? (
-                <p className="empty">No scores yet — be the first.</p>
+                <p className="empty">
+                  {boardWindow === "daily"
+                    ? "No streaks yet today. Set the first one."
+                    : boardWindow === "weekly"
+                      ? "No streaks yet this week. Set the first one."
+                      : "No streaks yet. Set the first one."}
+                </p>
               ) : (
                 <ol>
                   {leaderboard.map((row, i) => (
@@ -318,9 +617,77 @@ export default function App() {
             <button
               type="button"
               className="play-again"
-              onClick={() => void loadGame("play_again")}
+              onClick={() => void loadSession("play_again", "free")}
             >
               Play again
+            </button>
+          </section>
+        </div>
+      )}
+
+      {gameOver && mode === "daily" && dailyAttempt && (
+        <div className="overlay">
+          <section className="sheet" aria-label="Daily result">
+            <h2>{dailyPerfect ? "Perfect day!" : "Run over"}</h2>
+            <p className="final-score">
+              You got <strong>{score} of {dailyAttempt.totalPairs}</strong> right
+              {dailyTheme ? <> — {dailyTheme.title}</> : null}
+            </p>
+
+            {dailyAttempt.ranked && dailyPerfect ? (
+              <>
+                <p className="save-message" role="status">
+                  {dailyRank ? `Rank #${dailyRank} today` : "Perfect — on today's board"}
+                </p>
+                <form onSubmit={onClaimDailyName}>
+                  <label>
+                    Name for the leaderboard
+                    <input
+                      type="text"
+                      maxLength={100}
+                      required
+                      value={playerName}
+                      onChange={(e) => setPlayerName(e.target.value)}
+                    />
+                  </label>
+                  <button type="submit" disabled={saving || saveMessage !== null}>
+                    Save name
+                  </button>
+                </form>
+              </>
+            ) : dailyAttempt.ranked ? (
+              <p className="muted">One ranked attempt per day — practice doesn't count.</p>
+            ) : (
+              <p className="muted">Practice run — doesn't count toward today's board.</p>
+            )}
+            {saveMessage && <p className="save-message" role="status">{saveMessage}</p>}
+
+            <section className="leaderboard" aria-label="Today's perfect runs">
+              <h3>Today's perfect runs</h3>
+              {dailyBoardError ? (
+                <p className="error" role="alert">{dailyBoardError}</p>
+              ) : dailyBoard.length === 0 ? (
+                <p className="empty">No perfect runs yet today.</p>
+              ) : (
+                <ol>
+                  {dailyBoard.map((row, i) => (
+                    <li key={row.attempt_id}>
+                      <span className="rank">{i + 1}.</span>
+                      <span className="player">{row.player_name || "Anonymous"}</span>
+                      <span className="date">{fmtDuration(row.duration_seconds)}</span>
+                      <span className="streak">{row.correct_count}/{row.total_pairs}</span>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </section>
+
+            <button
+              type="button"
+              className="play-again"
+              onClick={() => void loadSession("play_again", "daily")}
+            >
+              {dailyAttempt.ranked ? "Practice again" : "Play again"}
             </button>
           </section>
         </div>

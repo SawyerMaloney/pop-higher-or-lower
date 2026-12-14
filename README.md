@@ -12,7 +12,7 @@ game-over overlay).
 
 ## What's built
 
-- **Country dataset** (`countries.json`, `flags/`) — 206 entries with
+- **Country dataset** (`countries.json`, `flags/`) — 207 entries with
   populations and local SVG flags (see below).
 - **FastAPI app** (`app/main.py`) — JSON APIs under `/api/...`; at `/` it
   serves the built React app (`frontend/dist`) when present, falling back
@@ -39,9 +39,32 @@ game-over overlay).
   title/score HUD; pick the higher-population one. The server reveals
   both populations after each guess, the country on screen the longest is
   replaced by a new country (ties go to the loser), so no country can stay
-  indefinitely, and a wrong guess ends the game with an overlay holding the
-  name entry (`POST /api/scores/game-over`), the top-10 leaderboard
-  (`GET /api/scores/top`, refreshed after a save), and Play Again.
+  indefinitely. Replacements are drawn outside a per-session cooldown: the
+  last 20 countries to leave the screen in that session cannot be redrawn
+  (derived from the session's telemetry; falls back to excluding only the
+  current pair if the pool is too small). Difficulty also scales with the
+  streak: replacements are drawn from a population-ratio band around the
+  surviving country that narrows exponentially from unrestricted toward
+  +/-12% (widening again when too few in-band candidates remain), so late
+  rounds are close calls. A wrong guess ends the game with
+  an overlay holding the
+  name entry (`POST /api/scores/game-over`), the leaderboard tabs
+  (daily / weekly / all-time via `GET /api/scores/leaderboard`; daily and
+  weekly windows reset at midnight Eastern, weeks start Monday), and
+  Play Again. A
+  first-time "How to play" modal (reopenable via the `?` HUD button)
+  explains the loop; the HUD tracks the current streak. Visual theme:
+  Field Atlas (sage/moss/clay, Instrument Serif + Sans, dotted tile
+  borders — see `design-mocks/`; the gallery is served at `/design-mocks`).
+- **Daily mode** (`app/daily.py`, `app/routers/daily.py`) — themed daily
+  challenges behind the `VITE_DAILY_ENABLED` frontend feature flag (off by
+  default; no Daily button renders while off). Each Eastern date has at
+  most one theme from a hand-authored schedule in code (`DAILY_SCHEDULE`;
+  unlisted dates have no daily). The day's list is deterministic (seeded
+  by date + theme), pairs disjoint, server state in `daily_attempts`:
+  one ranked attempt per visitor per day, practice thereafter, perfect
+  runs ranked by completion time. Shares the free-play pair protocol
+  (`next_pair`) and guess resolution; generation engines stay separate.
 - **Countries table** — seeded from `countries.json` on startup when empty
   (`app/seed.py`).
 - **Telemetry** (`app/models.py` `Event`, `app/routers/telemetry.py`) — an
@@ -51,7 +74,16 @@ game-over overlay).
   `POST /api/telemetry`). A client-generated session id correlates a run
   across start → guesses → score. `/internal/events` shows the log
   (filterable by type/session/player) behind HTTP Basic auth against the
-  `INTERNAL_PASSWORD` env var; unset, it fails closed with 404.
+  `INTERNAL_PASSWORD` env var; unset, it fails closed with 404. The same
+  auth gates `/internal/players` and `/internal/scores`: searchable lists
+  (players by name; scores by player name / player ID / minimum streak),
+  detail pages, rename/edit forms, and deletes (player delete cascades to
+  scores; linked events keep history with nulled links). `/internal` is a
+  landing page linking to the sections, and `/internal/metrics` (plus
+  `.json`) is a dashboard: visitors (persistent localStorage browser IDs),
+  sessions, games, a session funnel, engagement/streak histograms,
+  returning-visitor split, device split, country exposure, most-misleading
+  picks, and recent sessions — server-rendered SVG/CSS charts, no JS deps.
 
 ## Running locally
 
@@ -63,7 +95,7 @@ python3 -m venv .venv
 
 Then visit http://127.0.0.1:8000/. The SQLite file `app.db` is created at
 the project root on first startup; set `DATABASE_URL` to override the
-location, and `INTERNAL_PASSWORD` to enable `/internal/events`.
+location, and `INTERNAL_PASSWORD` to enable the `/internal/...` pages.
 
 Frontend development (second terminal; proxies API/flags to :8000):
 
@@ -87,7 +119,12 @@ Restart the backend after building the frontend so it mounts `/assets`.
 Tests cover the DAO (`tests/test_dao.py`), service layer
 (`tests/test_services.py`), scores API (`tests/test_scores_api.py`), the
 game (`tests/test_game.py`), and telemetry/internal auth
-(`tests/test_events.py`) — 43 tests.
+(`tests/test_events.py`), and internal admin
+(`tests/test_internal_admin.py`), and cooldown selection
+(`tests/test_cooldown.py`), and metrics/internal
+(`tests/test_metrics.py`), leaderboard windows
+(`tests/test_leaderboard_windows.py`), difficulty scaling
+(`tests/test_difficulty.py`), daily mode (`tests/test_daily.py`) — 87 tests.
 Fixtures in `tests/conftest.py` give every test a fresh SQLite file in a
 temp directory (via `tmp_path`) and override the `get_db` dependency, so
 tests never touch the real `app.db`.
@@ -103,15 +140,17 @@ tests never touch the real `app.db`.
 }
 ```
 
-Composition (206): the 195 widely recognized sovereign states, plus Taiwan,
+Composition (207): the 195 widely recognized sovereign states, plus Taiwan,
 Kosovo, Puerto Rico, Hong Kong, Macau, Greenland, Guam, the U.S. Virgin
-Islands, Aruba, Bonaire, and Curaçao.
+Islands, Aruba, Bonaire, Curaçao, and Somaliland.
 
-Populations are World Bank 2024 mid-year estimates, with three manual
+Populations are World Bank 2024 mid-year estimates, with four manual
 supplements where the World Bank doesn't publish figures: Vatican City
 (882 residents, official count 31 Dec 2024), Taiwan (23,400,220, Dec 2024
-household registration), and Bonaire (25,133, CBS 1 Jan 2024). Flags are
-SVGs from [flagcdn](https://flagcdn.com), stored locally in `flags/` so the
+household registration), Bonaire (25,133, CBS 1 Jan 2024), and Somaliland
+(6,200,000, Somaliland government estimate, Apr 2024). Flags are
+SVGs from [flagcdn](https://flagcdn.com) (Somaliland's from Wikimedia
+Commons), stored locally in `flags/` so the
 app needs no internet at runtime.
 
 Regenerate the dataset (requires internet; standard library only):
@@ -129,15 +168,16 @@ app/
   models.py          Country, Player, Score, Event tables
   dao.py             data-access functions (flush-only)
   services.py        record_game_over, get_leaderboard, game logic
+  daily.py           daily themes/schedule, pair generation, attempts
   schemas.py         Pydantic request/response models
   seed.py            seed countries table from countries.json if empty
-  routers/           scores.py, game.py, telemetry.py (JSON APIs),
-                     internal.py (/internal/events page, basic auth)
+  routers/           scores.py, game.py, daily.py, telemetry.py (JSON APIs),
+                     internal.py (/internal events/players/scores, basic auth)
   templates/         Jinja fallback page (used when frontend/dist is absent)
 frontend/            Vite + React + TS app (src/App.tsx, src/api/)
 tests/               pytest suite (fresh temp SQLite DB per test)
-countries.json       206-country dataset
-flags/               206 SVG flags
+countries.json       207-country dataset
+flags/               207 SVG flags
 build_countries.py   dataset builder (World Bank + flagcdn)
 AGENTS.md            recorded design decisions
 ```

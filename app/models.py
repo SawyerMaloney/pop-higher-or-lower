@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import JSON, CheckConstraint, DateTime, ForeignKey, Integer, String, func
+from sqlalchemy import JSON, Boolean, CheckConstraint, DateTime, ForeignKey, Integer, String, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
@@ -48,6 +48,42 @@ class Score(Base):
 
     player: Mapped["Player"] = relationship(back_populates="scores")
     events: Mapped[list["Event"]] = relationship(back_populates="score")
+
+
+class DailyAttempt(Base):
+    """One visitor's run at a day's themed, disjoint country pairs.
+
+    `pairs` is a snapshot: list of {country_a_id, country_b_id} dicts
+    (app.schemas.CountryPair) generated when the attempt starts, so a run
+    started before Eastern midnight finishes on that day's list.
+    `is_ranked` marks the day's one ranked attempt; later starts are practice.
+    """
+
+    __tablename__ = "daily_attempts"
+    __table_args__ = (
+        CheckConstraint("correct_count >= 0", name="ck_daily_attempts_correct_nonnegative"),
+        CheckConstraint("current_index >= 0", name="ck_daily_attempts_index_nonnegative"),
+        CheckConstraint(
+            "status IN ('in_progress', 'lost', 'perfect')",
+            name="ck_daily_attempts_status",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    eastern_date: Mapped[str] = mapped_column(String(10), nullable=False, index=True)  # YYYY-MM-DD (Eastern)
+    theme_slug: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    visitor_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    session_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    is_ranked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    player_name: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    pairs: Mapped[list] = mapped_column(JSON, nullable=False)
+    current_index: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    correct_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="in_progress")
+    started_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.current_timestamp()
+    )
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
 
 class Event(Base):

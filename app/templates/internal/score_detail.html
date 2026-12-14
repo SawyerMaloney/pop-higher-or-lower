@@ -1,0 +1,28 @@
+{% extends "internal/base.html" %}
+{% block title %}Score #{{ score.id }} — pop-higher-or-lower{% endblock %}
+{% block content %}
+    <h1>Score #{{ score.id }}</h1>
+    {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+    <dl>
+      <dt>Player</dt>
+      <dd>{% if score.player %}<a href="/internal/players/{{ score.player_id }}">{{ score.player.name }}</a> (#{{ score.player_id }}){% else %}{{ score.player_id }}{% endif %}</dd>
+      <dt>Streak</dt><dd>{{ score.streak }}</dd>
+      <dt>Created (UTC)</dt><dd>{{ score.created_at }}</dd>
+    </dl>
+
+    <h2>Edit streak</h2>
+    <form class="stack" method="post" action="/internal/scores/{{ score.id }}/edit">
+      <label>
+        Streak
+        <input type="number" name="streak" value="{{ score.streak }}" min="0" required>
+      </label>
+      <div><button type="submit">Save streak</button></div>
+    </form>
+
+    <h2>Danger zone</h2>
+    <p class="muted">Linked events keep their history but lose the score link.</p>
+    <form method="post" action="/internal/scores/{{ score.id }}/delete"
+          onsubmit="return confirm('Delete score {{ score.id }} (streak {{ score.streak }})?')">
+      <button type="submit" class="danger">Delete score</button>
+    </form>
+{% endblock %}

@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Swiss Poster — Higher or Lower mock</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800;900&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500;1,9..144,600&family=IBM+Plex+Mono:wght@500;600&family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #FFFFFF;
+  --panel: #FFFFFF;
+  --ink: #111111;
+  --muted: #737373;
+  --line: #111111;
+  --accent: #E30613;
+  --accent-ink: #FFFFFF;
+  --win-bg: #111111;
+  --win-line: #111111;
+  --win-chip-bg: #E30613;
+  --win-chip-ink: #FFFFFF;
+  --lose-bg: #FDECEC;
+  --lose-line: #E30613;
+  --lose-chip-bg: transparent;
+  --lose-chip-ink: #E30613;
+  --input-bg: #FFFFFF;
+  --radius: 0px;
+  --radius-small: 0px;
+  --pill-radius: 0px;
+  --tile-border-w: 2px;
+  --shadow: 8px 8px 0 #111111;
+  --flag-radius: 0px;
+  --font-display: 'Archivo', 'Helvetica Neue', Arial, sans-serif;
+  --font-body: 'Archivo', 'Helvetica Neue', Arial, sans-serif;
+  --font-pop: 'Archivo', 'Helvetica Neue', Arial, sans-serif;
+  --font-label: 'Archivo', 'Helvetica Neue', Arial, sans-serif;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family: var(--font-body); background: var(--bg); color: var(--ink); }
+.mockbar {
+  background:#141414; color:#EDEDED; font-family: ui-monospace, monospace;
+  font-size:11px; letter-spacing:.14em; text-transform:uppercase;
+  padding:9px 18px; display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap;
+}
+.mockbar b { color:#fff; }
+.mockbar .right { color:#9a9a9a; }
+.app { min-height: calc(100vh - 36px); display:flex; flex-direction:column; }
+header {
+  display:flex; justify-content:space-between; align-items:center;
+  padding: calc(18px + env(safe-area-inset-top)) 28px 14px; gap:16px;
+}
+.wordmark { font-family: var(--font-display); font-size: clamp(24px, 3vw, 34px); font-weight: 600; letter-spacing: var(--wm-tracking, 0); }
+.hud-right { display:flex; align-items:center; gap:10px; }
+.help-btn {
+  width:34px; height:34px; border-radius: var(--pill-radius);
+  background:transparent; border:1px solid var(--line); color: var(--ink);
+  font-family: var(--font-body); font-weight:700; cursor:pointer;
+}
+.streak-pill {
+  border:1px solid var(--line); border-radius: var(--pill-radius);
+  padding:8px 16px; font-family: var(--font-label); font-size:12px;
+  font-weight:700; letter-spacing:.1em; text-transform:uppercase;
+  background: var(--panel);
+}
+.pair {
+  position:relative; flex:1; display:grid; grid-template-columns:1fr 1fr;
+  gap:18px; padding: 6px 28px 0; margin-bottom:30px;
+}
+.vs {
+  position:absolute; inset:0; margin:auto; z-index:2;
+  width:44px; height:44px; border-radius:999px; display:grid; place-items:center;
+  background: var(--bg); border:1px solid var(--line); color: var(--muted);
+  font-family: var(--font-label); font-size:11px; font-weight:800; letter-spacing:.12em;
+}
+.card {
+  position:relative; background: var(--panel);
+  border: var(--tile-border-w) solid var(--line); border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:16px; padding:30px 24px; min-height:340px;
+}
+.card img.flag { width:min(76%, 440px); height:auto; max-height:300px; object-fit:contain; border-radius: var(--flag-radius, 4px); }
+.card .name { font-family: var(--font-display); font-size: clamp(26px, 3.4vw, 40px); font-weight: 600; text-align:center; }
+.card .pop { font-family: var(--font-pop); font-size: clamp(21px, 2.8vw, 32px); font-weight:700; font-variant-numeric: tabular-nums; letter-spacing:-.01em; }
+.verdict {
+  position:absolute; top:14px; left:14px; padding:5px 11px;
+  border-radius: var(--pill-radius); font-family: var(--font-label);
+  font-size:11px; font-weight:800; letter-spacing:.14em; text-transform:uppercase;
+}
+.card.winner { background: var(--win-bg); border-color: var(--win-line); }
+.card.winner .verdict { background: var(--win-chip-bg); color: var(--win-chip-ink); }
+.card.loser { background: var(--lose-bg); border-color: var(--lose-line); }
+.card.loser .verdict { background: var(--lose-chip-bg); color: var(--lose-chip-ink); }
+.card.loser .name, .card.loser .pop { opacity:.72; }
+.state-demo { padding: 34px 28px 64px; background: var(--bg); }
+.state-demo .sheet {
+  max-width:430px; margin:0 auto; background: var(--panel);
+  border: var(--tile-border-w) solid var(--line); border-radius: var(--radius);
+  box-shadow: var(--shadow); padding:28px; text-align:center;
+}
+.state-demo h2 { font-family: var(--font-display); font-size:30px; font-weight:600; margin-bottom:6px; }
+.state-demo .final { color: var(--muted); margin-bottom:20px; }
+.state-demo label { display:block; text-align:left; font-family: var(--font-label); font-size:11px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color: var(--muted); margin-bottom:8px; }
+.state-demo input {
+  width:100%; padding:12px 14px; margin:8px 0 12px; font-family: var(--font-body); font-size:15px;
+  border:1px solid var(--line); border-radius: var(--radius-small); background: var(--input-bg); color: var(--ink);
+}
+.btn {
+  width:100%; padding:13px 18px; border-radius: var(--radius-small); cursor:pointer;
+  font-family: var(--font-body); font-size:15px; font-weight:700;
+}
+.btn-primary { background: var(--accent); color: var(--accent-ink); border:1px solid var(--accent); margin-bottom:22px; }
+.btn-ghost { background: transparent; color: var(--ink); border:1px solid var(--line); }
+.mini-board { text-align:left; margin-bottom:22px; }
+.mini-board h3 { font-family: var(--font-label); font-size:11px; letter-spacing:.14em; text-transform:uppercase; color: var(--muted); text-align:center; margin-bottom:8px; }
+.mini-board .row { display:flex; align-items:baseline; gap:10px; padding:8px 2px; border-bottom:1px solid var(--line); font-size:14px; }
+.mini-board .rank { color: var(--muted); width:24px; text-align:right; font-variant-numeric: tabular-nums; }
+.mini-board .who { flex:1; }
+.mini-board .pts { font-weight:800; font-variant-numeric: tabular-nums; }
+@media (max-width: 760px) {
+  .pair { grid-template-columns:1fr; }
+  header { padding-left:18px; padding-right:18px; }
+  .pair, .state-demo { padding-left:18px; padding-right:18px; }
+}
+
+
+.wordmark { text-transform: uppercase; font-weight: 900; letter-spacing: -.03em; }
+.card.winner { color: #FFFFFF; }
+.card img.flag { border: 2px solid #111111; }
+.card.winner img.flag { border-color: #FFFFFF; }
+.help-btn { border: 2px solid var(--ink); font-weight: 900; }
+.streak-pill { background: var(--accent); border-color: var(--accent); color:#fff; font-weight: 800; }
+.card .name { font-weight: 800; text-transform: uppercase; letter-spacing: -.02em; }
+.card .pop { font-weight: 800; }
+.verdict { border: 2px solid currentColor; }
+.card.loser .verdict { border-color: var(--accent); }
+.btn { text-transform: uppercase; letter-spacing: .05em; font-weight: 800; }
+.state-demo h2 { text-transform: uppercase; font-weight: 900; letter-spacing: -.02em; }
+
+</style>
+</head>
+<body>
+<div class="mockbar"><span>THEME-B — <b>Swiss Poster</b></span><span class="right">Archivo · white / black / Swiss red</span></div>
+
+<div class="app">
+  <header>
+    <div class="wordmark">Higher<span style='color:var(--accent)'>.</span> Or<span style='color:var(--accent)'>.</span> Lower<span style='color:var(--accent)'>?</span></div>
+    <div class="hud-right">
+      <button class="help-btn" type="button" aria-label="How to play">?</button>
+      <div class="streak-pill">Streak 7</div>
+    </div>
+  </header>
+
+  <main class="pair">
+    <article class="card loser">
+      <img class="flag" src="../flags/france.svg" alt="Flag of France">
+      <div class="name">France</div>
+      <div class="pop">68,551,653</div>
+    </article>
+    <div class="vs">VS</div>
+    <article class="card winner">
+      <img class="flag" src="../flags/germany.svg" alt="Flag of Germany">
+      <div class="name">Germany</div>
+      <div class="pop">83,516,593</div>
+    </article>
+  </main>
+</div>
+
+<div class="mockbar"><span>Game over state</span><span class="right">Swiss Poster</span></div>
+<section class="state-demo">
+  <div class="sheet">
+    <h2>Run over</h2>
+    <p class="final">You got <b>7</b> in a row</p>
+    <label for="name-input">Name for the leaderboard</label>
+    <input id="name-input" type="text" placeholder="Your name">
+    <button class="btn btn-primary" type="button">Save streak</button>
+    <div class="mini-board">
+      <h3>Longest streaks</h3>
+      <div class="row"><span class="rank">1.</span><span class="who">Sawyer</span><span class="pts">58</span></div>
+      <div class="row"><span class="rank">2.</span><span class="who">Macdara</span><span class="pts">13</span></div>
+    </div>
+    <button class="btn btn-ghost" type="button">Play again</button>
+  </div>
+</section>
+</body>
+</html>

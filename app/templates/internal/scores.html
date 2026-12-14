@@ -1,0 +1,50 @@
+{% extends "internal/base.html" %}
+{% block title %}Scores — pop-higher-or-lower{% endblock %}
+{% block content %}
+    <h1>Scores</h1>
+    <p class="muted">{{ total }} score(s) match. Showing {{ scores | length }}.</p>
+
+    <form class="filters" method="get" action="/internal/scores">
+      <label>
+        Player name contains
+        <input type="text" name="q" value="{{ q }}" maxlength="100" placeholder="e.g. sawyer">
+      </label>
+      <label>
+        Player ID
+        <input type="number" name="player_id" value="{{ player_id }}" min="1">
+      </label>
+      <label>
+        Min streak
+        <input type="number" name="min_streak" value="{{ min_streak }}" min="0">
+      </label>
+      <input type="hidden" name="limit" value="{{ limit }}">
+      <button type="submit">Search</button>
+    </form>
+
+    <table>
+      <thead><tr><th>Score ID</th><th>Player</th><th>Streak</th><th>Created (UTC)</th><th></th></tr></thead>
+      <tbody>
+        {% for score in scores %}
+        <tr>
+          <td><a href="/internal/scores/{{ score.id }}">{{ score.id }}</a></td>
+          <td>{% if score.player %}<a href="/internal/players/{{ score.player_id }}">{{ score.player.name }}</a>{% else %}{{ score.player_id }}{% endif %}</td>
+          <td>{{ score.streak }}</td>
+          <td>{{ score.created_at }}</td>
+          <td>
+            <form method="post" action="/internal/scores/{{ score.id }}/delete"
+                  onsubmit="return confirm('Delete score {{ score.id }} (streak {{ score.streak }})?')">
+              <button type="submit" class="danger small">Delete</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="muted">No scores match.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <div class="pager">
+      {% if prev_url %}<a href="{{ prev_url }}">← Previous</a>{% endif %}
+      {% if next_url %}<a href="{{ next_url }}">Next →</a>{% endif %}
+    </div>
+{% endblock %}

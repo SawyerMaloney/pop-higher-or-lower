@@ -1,21 +1,22 @@
 #!/usr/bin/env python3
 """Build countries.json + flags/ for the pop-higher-or-lower game.
 
-List (206 entries):
+List (207 entries):
   195 recognized: 193 UN member states + Vatican City + Palestine
   + Taiwan, Kosovo, Puerto Rico (agreed earlier)
   + Hong Kong, Macau, Greenland, Guam, U.S. Virgin Islands,
-    Aruba, Bonaire, Curaçao
+    Aruba, Bonaire, Curaçao, Somaliland
 
 Populations: World Bank WDI SP.POP.TOTL, 2024 mid-year estimate, for
-everything the World Bank publishes. Three supplements where it doesn't:
+everything the World Bank publishes. Four supplements where it doesn't:
   Vatican City  882       (official resident count, 31 Dec 2024)
   Taiwan        23,400,220 (household registration, Dec 2024)
   Bonaire       25,133    (CBS, 1 Jan 2024)
+  Somaliland    6,200,000 (Somaliland government estimate, Apr 2024)
 
 Flags: flagcdn.com SVGs (https://flagcdn.com/<iso2>.svg), saved to
 flags/<slug>.svg. Note flagcdn's "bq" is the Bonaire flag itself, and
-"xk" is Kosovo.
+"xk" is Kosovo. Somaliland (no ISO code) comes from Wikimedia Commons.
 
 Output countries.json: {country_name: {"population": int,
                                         "flag_file_path": "flags/<slug>.svg"}}
@@ -76,7 +77,7 @@ UN193 = [
     ("MM", "Myanmar"), ("NA", "Namibia"), ("NR", "Nauru"),
     ("NP", "Nepal"), ("NL", "Netherlands"), ("NZ", "New Zealand"),
     ("NI", "Nicaragua"), ("NE", "Niger"), ("NG", "Nigeria"),
-    ("KP", "North Korea"), ("MK", "North Macedonia"), ("NO", "Norway"),
+    ("KP", "North Korea"), ("MK", "North Macedonia (Greece)"), ("NO", "Norway"),
     ("OM", "Oman"), ("PK", "Pakistan"), ("PW", "Palau"),
     ("PA", "Panama"), ("PG", "Papua New Guinea"), ("PY", "Paraguay"),
     ("PE", "Peru"), ("PH", "Philippines"), ("PL", "Poland"),
@@ -110,6 +111,7 @@ EXTRAS = [
     ("HK", "Hong Kong"), ("MO", "Macau"), ("GL", "Greenland"),
     ("GU", "Guam"), ("VI", "U.S. Virgin Islands"),
     ("AW", "Aruba"), ("BQ", "Bonaire"), ("CW", "Curaçao"),
+    ("", "Somaliland"),  # no ISO code; flag/population handled below
 ]
 
 ENTRIES = UN193 + OBSERVERS + EXTRAS
@@ -119,6 +121,14 @@ MANUAL_POPULATION = {
     "VA": 882,        # Vatican City residents, 31 Dec 2024
     "TW": 23_400_220,  # Taiwan household registration, Dec 2024
     "BQ": 25_133,     # Bonaire, CBS 1 Jan 2024
+}
+
+# Entries without an ISO code, keyed by display name
+MANUAL_POPULATION_BY_NAME = {
+    "Somaliland": 6_200_000,  # government estimate, Apr 2024
+}
+MANUAL_FLAG_URLS = {
+    "Somaliland": "https://commons.wikimedia.org/wiki/Special:FilePath/Flag_of_Somaliland.svg",
 }
 
 
@@ -142,7 +152,7 @@ def slugify(name: str) -> str:
 
 def main():
     assert len(UN193) == 193, f"UN193 has {len(UN193)} entries, expected 193"
-    assert len(ENTRIES) == 206, f"ENTRIES has {len(ENTRIES)}, expected 206"
+    assert len(ENTRIES) == 207, f"ENTRIES has {len(ENTRIES)}, expected 207"
     codes = [c for c, _ in ENTRIES]
     names = [n for _, n in ENTRIES]
     assert len(set(codes)) == len(codes), "duplicate codes"
@@ -166,7 +176,9 @@ def main():
     data = {}
     missing = []
     for code, name in ENTRIES:
-        if code in MANUAL_POPULATION:
+        if name in MANUAL_POPULATION_BY_NAME:
+            pop = MANUAL_POPULATION_BY_NAME[name]
+        elif code in MANUAL_POPULATION:
             pop = MANUAL_POPULATION[code]
         else:
             iso3 = iso2_to_iso3.get(code)
@@ -177,7 +189,11 @@ def main():
 
         slug = slugify(name)
         flag_path = FLAGS_DIR / f"{slug}.svg"
-        svg = fetch_bytes(f"https://flagcdn.com/{code.lower()}.svg")
+        flag_url = MANUAL_FLAG_URLS.get(
+            name,
+            f"https://flagcdn.com/{code.lower()}.svg" if code else None,
+        )
+        svg = fetch_bytes(flag_url)
         if not svg.lstrip().startswith(b"<svg"):
             raise RuntimeError(f"flag for {name} ({code}) is not SVG: {svg[:80]!r}")
         flag_path.write_bytes(svg)

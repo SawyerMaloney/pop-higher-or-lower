@@ -1,11 +1,11 @@
+/* Field Atlas theme (see design-mocks/theme-d-field.html):
+   sage paper, moss/clay outcomes, Instrument Serif display + Instrument Sans,
+   dotted tile borders. */
 :root {
-  color-scheme: dark;
-  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-  color: #e5e7eb;
-  background-color: #0b0f14;
-  /* Gradient lives on the root element so it spans the whole viewport;
-     putting it on a centered body column showed hard rectangular edges. */
-  background-image: radial-gradient(1200px 600px at 50% -10%, #16202e 0%, #0b0f14 55%);
+  color-scheme: light;
+  font-family: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: #1e2b21;
+  background-color: #edf2ea;
 }
 
 html,
@@ -40,18 +40,97 @@ body {
   padding: calc(0.6rem + env(safe-area-inset-top)) 1rem 0.6rem;
 }
 
-.hud .title {
+.wordmark {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.02;
+}
+
+.wm-eyebrow {
+  font-family: "Instrument Sans", system-ui, sans-serif;
+  font-size: 0.62rem;
   font-weight: 700;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: #68796b;
+  margin-bottom: 4px;
+}
+
+.wm-title {
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: clamp(1.5rem, 3vw, 2.1rem);
+  font-weight: 400;
+}
+
+.hud-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.help-button {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 999px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  background: #fbfcf8;
+  border: 1px solid #c9d8c3;
+  color: #1e2b21;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .help-button:hover {
+    border-color: #2f6b3e;
+    color: #2f6b3e;
+  }
 }
 
 .hud .score-pill {
-  background: #151b24;
-  border: 1px solid #2b3644;
+  background: #fbfcf8;
+  border: 1px solid #c9d8c3;
   border-radius: 999px;
-  padding: 0.25rem 0.8rem;
+  padding: 0.35rem 0.9rem;
+  font-size: 0.78rem;
   font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   font-variant-numeric: tabular-nums;
+}
+
+.mode-tabs {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0 1rem 0.4rem;
+}
+
+.mode-tabs button {
+  background: #fbfcf8;
+  border: 1px solid #c9d8c3;
+  border-radius: 999px;
+  padding: 0.3rem 0.9rem;
+  color: #68796b;
+  cursor: pointer;
+}
+
+.mode-tabs button.active {
+  background: #2f6b3e;
+  border-color: #2f6b3e;
+  color: #fff;
+  font-weight: 700;
+}
+
+.daily-theme-line {
+  flex: none;
+  text-align: center;
+  color: #68796b;
+  font-size: 0.85rem;
+  padding: 0 1rem 0.5rem;
 }
 
 .banner {
@@ -60,7 +139,7 @@ body {
   align-items: center;
   justify-content: center;
   gap: 1rem;
-  color: #f87171;
+  color: #b14e22;
   padding: 0.25rem 1rem 0.75rem;
 }
 
@@ -71,25 +150,29 @@ body {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.75rem;
-  padding: 0 0.75rem calc(0.75rem + env(safe-area-inset-bottom));
+  /* Bottom spacing as margin, not padding: absolutely-positioned children
+     (the VS badge) center in the padding box, so padding would skew them. */
+  padding: 0 0.75rem;
+  margin-bottom: calc(0.75rem + env(safe-area-inset-bottom));
 }
 
 .pair-message {
   grid-column: 1 / -1;
   align-self: center;
   justify-self: center;
-  color: #8b98a9;
+  color: #68796b;
 }
 
+/* Centered via inset + margin:auto so it stays dead-center in the seam
+   regardless of pair padding or portrait stacking. */
 .vs {
   position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
+  inset: 0;
+  margin: auto;
   z-index: 2;
   pointer-events: none;
-  background: #0b0f14;
-  border: 1px solid #2b3644;
+  background: #edf2ea;
+  border: 1px solid #c9d8c3;
   border-radius: 999px;
   width: 2.6rem;
   height: 2.6rem;
@@ -98,10 +181,11 @@ body {
   font-size: 0.8rem;
   font-weight: 800;
   letter-spacing: 0.08em;
-  color: #9fb0c3;
+  color: #68796b;
 }
 
 .card {
+  position: relative;
   min-height: 0;
   min-width: 0;
   overflow: hidden;
@@ -111,18 +195,20 @@ body {
   justify-content: center;
   gap: clamp(0.35rem, 1.5vh, 0.9rem);
   padding: clamp(0.75rem, 2.5vh, 1.5rem);
-  border: 2px solid #2b3644;
-  border-radius: 16px;
-  background: #151b24;
+  border: 2px dotted #b9cdb2;
+  border-radius: 20px;
+  background: #fbfcf8;
   color: inherit;
-  box-shadow: 0 4px 14px rgb(0 0 0 / 0.35);
+  box-shadow: 0 8px 24px rgb(30 43 33 / 0.10);
   cursor: pointer;
   font: inherit;
   transition: border-color 0.15s ease, transform 0.15s ease, background 0.25s ease;
 }
 
-.card:hover:not(:disabled) {
-  border-color: #60a5fa;
+@media (hover: hover) {
+  .card:hover:not(:disabled) {
+    border-color: #2f6b3e;
+  }
 }
 
 .card:active:not(:disabled) {
@@ -135,43 +221,45 @@ body {
 }
 
 .card img {
-  width: 100%;
+  /* width:auto + max-width/max-height caps keep the element box at the
+     flag's own aspect ratio — width:100% + object-fit letterboxed the
+     flag inside a larger shadowed box on tall tiles. */
+  width: auto;
+  max-width: 100%;
   height: auto;
   max-height: 58%;
   object-fit: contain;
   flex: 0 1 auto;
   min-height: 0;
-  filter: drop-shadow(0 6px 16px rgb(0 0 0 / 0.4));
+  border-radius: 10px;
+  box-shadow: 0 12px 26px rgb(30 43 33 / 0.20);
 }
 
 .card .name {
-  font-size: clamp(1.05rem, 2.6vw, 1.5rem);
-  font-weight: 700;
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: clamp(1.6rem, 3.4vw, 2.4rem);
+  font-weight: 400;
   text-align: center;
   overflow-wrap: anywhere;
 }
 
 .card .population {
+  font-family: "Instrument Sans", system-ui, sans-serif;
   font-size: clamp(1.25rem, 3.2vw, 1.9rem);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
-.card .hint {
-  color: #8b98a9;
-  font-size: clamp(0.75rem, 1.8vw, 0.9rem);
-}
-
 /* Whole-tile outcome shading. Animation is reserved for the tile the
    player actually selected: pop when it's the winner, shake when it's not. */
 .card.winner {
-  border-color: #22c55e;
-  background: rgb(22 163 74 / 0.22);
+  border-color: #2f6b3e;
+  background: #ddebD0;
 }
 
 .card.loser {
-  border-color: #ef4444;
-  background: rgb(220 38 38 / 0.22);
+  border-color: #c25e2e;
+  background: #f8e7d3;
 }
 
 .card.winner.selected {
@@ -214,7 +302,7 @@ body {
   position: fixed;
   inset: 0;
   z-index: 10;
-  background: rgb(3 7 12 / 0.72);
+  background: rgb(30 43 33 / 0.55);
   backdrop-filter: blur(6px);
   display: grid;
   place-items: center;
@@ -225,10 +313,10 @@ body {
   width: min(430px, 100%);
   max-height: calc(100dvh - 2rem);
   overflow-y: auto;
-  background: #11161f;
-  border: 1px solid #2b3644;
-  border-radius: 16px;
-  box-shadow: 0 18px 50px rgb(0 0 0 / 0.55);
+  background: #fbfcf8;
+  border: 1px solid #c9d8c3;
+  border-radius: 20px;
+  box-shadow: 0 18px 50px rgb(30 43 33 / 0.28);
   padding: 1.5rem;
   text-align: center;
   animation: sheet-in 0.25s ease;
@@ -240,12 +328,15 @@ body {
 }
 
 .sheet h2 {
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: 1.9rem;
+  font-weight: 400;
   margin: 0 0 0.25rem;
 }
 
 .sheet .final-score {
   margin: 0 0 1rem;
-  color: #9fb0c3;
+  color: #68796b;
 }
 
 .sheet form {
@@ -260,8 +351,14 @@ body {
   flex-direction: column;
   align-items: center;
   gap: 0.5rem;
-  color: #9fb0c3;
+  color: #68796b;
   font-size: 0.9rem;
+}
+
+.how-to-intro {
+  margin: 1rem auto 1.25rem;
+  line-height: 1.55;
+  color: #42544a;
 }
 
 .sheet .save-message {
@@ -277,7 +374,7 @@ body {
 }
 
 .error {
-  color: #f87171;
+  color: #b14e22;
 }
 
 .leaderboard {
@@ -290,8 +387,31 @@ body {
   font-size: 0.85rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #9fb0c3;
+  color: #68796b;
   margin: 0 0 0.5rem;
+}
+
+.board-tabs {
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+  margin: 0.75rem 0 1rem;
+}
+
+.board-tabs button {
+  background: transparent;
+  border: 1px solid #c9d8c3;
+  border-radius: 999px;
+  padding: 0.3rem 0.85rem;
+  color: #68796b;
+  cursor: pointer;
+}
+
+.board-tabs button.active {
+  background: #2f6b3e;
+  border-color: #2f6b3e;
+  color: #fff;
+  font-weight: 700;
 }
 
 .leaderboard ol {
@@ -305,11 +425,11 @@ body {
   align-items: baseline;
   gap: 0.75rem;
   padding: 0.45rem 0.25rem;
-  border-bottom: 1px solid #1f2937;
+  border-bottom: 1px solid #dde8d6;
 }
 
 .leaderboard .rank {
-  color: #8b98a9;
+  color: #68796b;
   font-variant-numeric: tabular-nums;
   width: 1.75rem;
   text-align: right;
@@ -328,13 +448,13 @@ body {
 }
 
 .leaderboard .date {
-  color: #8b98a9;
+  color: #68796b;
   font-size: 0.8rem;
 }
 
 .leaderboard .empty {
   text-align: center;
-  color: #8b98a9;
+  color: #68796b;
 }
 
 /* --- controls ------------------------------------------------------------- */
@@ -347,34 +467,56 @@ input {
 
 input[type="text"] {
   width: min(300px, 72vw);
-  background: #0f172a;
-  border: 1px solid #334155;
-  border-radius: 8px;
-  padding: 0.55rem 0.75rem;
-  color: #e5e7eb;
+  background: #fff;
+  border: 1px solid #c9d8c3;
+  border-radius: 999px;
+  padding: 0.6rem 1rem;
+  color: #1e2b21;
   outline: none;
   text-align: center;
 }
 
 input[type="text"]:focus {
-  border-color: #60a5fa;
-  box-shadow: 0 0 0 3px rgb(96 165 250 / 0.25);
+  border-color: #2f6b3e;
+  box-shadow: 0 0 0 3px rgb(47 107 62 / 0.20);
 }
 
 button[type="submit"],
 .sheet button,
 .banner button {
-  background: #1f2937;
-  border: 1px solid #374151;
-  border-radius: 8px;
+  background: #fbfcf8;
+  border: 1px solid #c9d8c3;
+  border-radius: 999px;
   padding: 0.55rem 1rem;
   cursor: pointer;
 }
 
-button[type="submit"]:hover:not(:disabled),
-.sheet button:hover:not(:disabled),
-.banner button:hover:not(:disabled) {
-  background: #2b3644;
+button[type="submit"] {
+  background: #2f6b3e;
+  border-color: #2f6b3e;
+  color: #fff;
+  font-weight: 700;
+}
+
+/* Hover styles only on hover-capable devices: iOS Safari sticks :hover
+   after a tap, which once turned the active board tab's label
+   moss-on-moss (invisible). */
+@media (hover: hover) {
+  button[type="submit"]:hover:not(:disabled) {
+    background: #265a35;
+  }
+
+  .sheet button:hover:not(:disabled),
+  .banner button:hover:not(:disabled) {
+    border-color: #2f6b3e;
+    color: #2f6b3e;
+  }
+
+  /* Belt-and-braces: an active tab keeps its white label even if hovered. */
+  .board-tabs button.active:hover:not(:disabled) {
+    border-color: #2f6b3e;
+    color: #fff;
+  }
 }
 
 button:disabled {

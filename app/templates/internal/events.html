@@ -1,27 +1,6 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <title>Event log — pop-higher-or-lower</title>
-    <style>
-      :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #0b0f14; color: #e5e7eb; }
-      body { margin: 1.5rem auto; padding: 0 1rem; max-width: 1100px; }
-      h1 { font-size: 1.3rem; }
-      form.filters { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: end; margin: 1rem 0; }
-      form.filters label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.8rem; color: #9fb0c3; }
-      input, select, button { font: inherit; }
-      input, select { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 0.45rem 0.6rem; color: #e5e7eb; }
-      button { background: #1f2937; border: 1px solid #374151; border-radius: 8px; padding: 0.5rem 1rem; cursor: pointer; color: inherit; }
-      table { border-collapse: collapse; width: 100%; font-size: 0.86rem; }
-      th, td { border-bottom: 1px solid #1f2937; padding: 0.45rem 0.5rem; text-align: left; vertical-align: top; }
-      th { color: #9fb0c3; font-weight: 600; }
-      td code { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.78rem; color: #9fb0c3; }
-      .pager { display: flex; gap: 1rem; margin: 1rem 0; align-items: center; }
-      .pager a { color: #60a5fa; }
-      .muted { color: #8b98a9; }
-    </style>
-  </head>
-  <body>
+{% extends "internal/base.html" %}
+{% block title %}Event log — pop-higher-or-lower{% endblock %}
+{% block content %}
     <h1>Event log</h1>
     <p class="muted">{{ total }} event(s) match. Showing {{ events | length }} (offset {{ offset }}, limit {{ limit }}).</p>
 
@@ -57,8 +36,8 @@
           <td>{{ event.created_at }}</td>
           <td>{{ event.event_type }}</td>
           <td><code>{{ event.session_id or "" }}</code></td>
-          <td>{% if event.player %}{{ event.player.name }} (#{{ event.player_id }}){% elif event.player_id %}{{ event.player_id }}{% endif %}</td>
-          <td>{{ event.score_id or "" }}</td>
+          <td>{% if event.player %}<a href="/internal/players/{{ event.player_id }}">{{ event.player.name }}</a> (#{{ event.player_id }}){% elif event.player_id %}{{ event.player_id }}{% endif %}</td>
+          <td>{% if event.score_id %}<a href="/internal/scores/{{ event.score_id }}">{{ event.score_id }}</a>{% endif %}</td>
           <td>{{ event.streak if event.streak is not none else "" }}</td>
           <td><code>{{ event.details | tojson if event.details is not none else "" }}</code></td>
         </tr>
@@ -72,5 +51,4 @@
       {% if prev_url %}<a href="{{ prev_url }}">← Newer</a>{% endif %}
       {% if next_url %}<a href="{{ next_url }}">Older →</a>{% endif %}
     </div>
-  </body>
-</html>
+{% endblock %}
