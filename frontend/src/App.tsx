@@ -150,6 +150,7 @@ export default function App() {
   const [showHowToPlay, setShowHowToPlay] = useState(() => !hasSeenHowToPlay());
   const [leaderboard, setLeaderboard] = useState<ScoreRead[]>([]);
   const [boardWindow, setBoardWindow] = useState<LeaderboardWindow>("daily");
+  const [boardSet, setBoardSet] = useState<string>(() => getStoredSet());
   const [leaderboardError, setLeaderboardError] = useState<string | null>(null);
   const [visitorId] = useState(getOrCreateVisitorId);
   const [mode, setMode] = useState<Mode>("free");
@@ -420,18 +421,23 @@ export default function App() {
 
   const loadLeaderboard = useCallback(async () => {
     try {
-      setLeaderboard(await getLeaderboard(boardWindow, 10));
+      setLeaderboard(await getLeaderboard(boardWindow, 10, boardSet));
       setLeaderboardError(null);
     } catch (err) {
       setLeaderboardError(
         err instanceof Error ? err.message : "Failed to load scores",
       );
     }
-  }, [boardWindow]);
+  }, [boardWindow, boardSet]);
 
   useEffect(() => {
     void loadLeaderboard();
   }, [loadLeaderboard]);
+
+  // The board defaults to the set just played.
+  useEffect(() => {
+    if (gameOver && mode === "free") setBoardSet(activeSetRef.current);
+  }, [gameOver, mode]);
 
   async function guess(index: number) {
     if (locked || gameOver || slots.length !== 2) return;
@@ -803,7 +809,23 @@ export default function App() {
             {saveMessage && <p className="save-message" role="status">{saveMessage}</p>}
 
             <section className="leaderboard" aria-label="Top scores">
-              <h3>Longest streaks</h3>
+              <h3>
+                Longest streaks —{" "}
+                {setsList.find((s) => s.slug === boardSet)?.label ?? "World"}
+              </h3>
+              <div className="set-board-tabs" role="group" aria-label="Leaderboard set">
+                {setsList.map((s) => (
+                  <button
+                    key={s.slug}
+                    type="button"
+                    className={s.slug === boardSet ? "active" : undefined}
+                    aria-pressed={s.slug === boardSet}
+                    onClick={() => setBoardSet(s.slug)}
+                  >
+                    {s.label}
+                  </button>
+                ))}
+              </div>
               <div className="board-tabs" role="group" aria-label="Leaderboard window">
                 {(["daily", "weekly", "all_time"] as const).map((w) => (
                   <button
@@ -821,8 +843,10 @@ export default function App() {
                 <p className="error" role="alert">{leaderboardError}</p>
               ) : leaderboard.length === 0 ? (
                 <p className="empty">
-                  {boardWindow === "daily"
-                    ? "No streaks yet today. Set the first one."
+                  {boardSet !== "world"
+                    ? `No ${setsList.find((s) => s.slug === boardSet)?.label ?? "World"} streaks yet. Set the first one.`
+                    : boardWindow === "daily"
+                      ? "No streaks yet today. Set the first one."
                     : boardWindow === "weekly"
                       ? "No streaks yet this week. Set the first one."
                       : "No streaks yet. Set the first one."}

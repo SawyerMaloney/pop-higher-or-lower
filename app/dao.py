@@ -506,18 +506,26 @@ def delete_score(db: Session, score_id: int) -> bool:
     return True
 
 
-def top_scores(db: Session, limit: int = 10, *, since=None, until=None) -> list[Score]:
+def top_scores(
+    db: Session, limit: int = 10, *, since=None, until=None, set_slug: str | None = None
+) -> list[Score]:
     """Leaderboard: highest individual streaks first.
 
     Ties go to the earlier run. One player can occupy multiple rows.
     The player is eager-loaded so templates can read score.player.name
     without extra queries. `since`/`until` are naive-UTC bounds on created_at.
+    `set_slug` scopes to one set: "world" means untagged (NULL) scores,
+    a continent slug matches that tag, None means no set filter.
     """
     stmt = select(Score)
     if since is not None:
         stmt = stmt.where(Score.created_at >= since)
     if until is not None:
         stmt = stmt.where(Score.created_at < until)
+    if set_slug == "world":
+        stmt = stmt.where(Score.set_slug.is_(None))
+    elif set_slug is not None:
+        stmt = stmt.where(Score.set_slug == set_slug)
     stmt = (
         stmt.order_by(Score.streak.desc(), Score.created_at.asc(), Score.id.asc())
         .limit(limit)

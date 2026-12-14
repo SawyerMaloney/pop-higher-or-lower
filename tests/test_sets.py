@@ -130,3 +130,54 @@ def test_sets_api_and_invalid_slug(client, session_factory):
 
     resp = client.get("/api/game/start", params={"set_slug": "mars"})
     assert resp.status_code == 422
+
+
+def test_leaderboard_scoped_by_set(db_session):
+    _seed_all_db(db_session)
+    services.record_game_over(db_session, "Sam", 5)
+    services.record_game_over(db_session, "Sam", 9, set_slug="asia")
+    services.record_game_over(db_session, "Kim", 2, set_slug="asia")
+    services.record_game_over(db_session, "Sam", 7, set_slug="europe")
+
+    world = services.get_leaderboard_window(db_session, "all_time", 10)
+    assert [s.streak for s in world] == [5]
+
+    asia = services.get_leaderboard_window(db_session, "all_time", 10, set_slug="asia")
+    assert [(s.player.name, s.streak) for s in asia] == [("Sam", 9), ("Kim", 2)]
+
+    europe = services.get_leaderboard_window(db_session, "all_time", 10, set_slug="europe")
+    assert [s.streak for s in europe] == [7]
+
+    with pytest.raises(ValueError):
+        services.get_leaderboard_window(db_session, "all_time", 10, set_slug="mars")
+
+
+def test_leaderboard_api_set_filter(client, session_factory):
+    db = session_factory()
+    try:
+        _seed_all_db(db)
+        services.record_game_over(db, "Sam", 5)
+        services.record_game_over(db, "Sam", 9, set_slug="asia")
+    finally:
+        db.close()
+
+    resp = client.get("/api/scores/leaderboard", params={"window": "all_time"})
+    assert resp.status_code == 200
+    rows = resp.json()
+    assert [r["streak"] for r in rows] == [5]
+    assert rows[0]["set_slug"] == "world"
+
+    resp = client.get(
+        "/api/scores/leaderboard", params={"window": "all_time", "set_slug": "asia"}
+    )
+    assert resp.status_code == 200
+    rows = resp.json()
+    assert [r["streak"] for r in rows] == [9]
+    assert rows[0]["set_slug"] == "asia"
+
+    resp = client.get("/api/scores/leaderboard", params={"set_slug": "mars"})
+    assert resp.status_code == 422
+
+    resp = client.get("/api/scores/top", params={"set_slug": "asia"})
+    assert resp.status_code == 200
+    assert [r["streak"] for r in resp.json()] == [9]

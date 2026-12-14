@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 # --- semantic scalar types ---------------------------------------------------
 # Bare ints/strings carry meaning in this app (which country, which attempt,
@@ -54,7 +54,13 @@ class ScoreRead(BaseModel):
     player_id: int
     player: PlayerRead
     streak: int
+    set_slug: str = "world"
     created_at: datetime
+
+    @field_validator("set_slug", mode="before")
+    @classmethod
+    def _set_slug_world_if_null(cls, v: object) -> object:
+        return v or "world"
 
 
 class CountryPublic(BaseModel):

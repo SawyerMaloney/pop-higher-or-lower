@@ -33,7 +33,7 @@ export interface paths {
         };
         /**
          * Leaderboard Window
-         * @description Top streaks for a reset window (daily/weekly reset midnight Eastern).
+         * @description Top streaks for a reset window and set (default World).
          */
         get: operations["leaderboard_window_api_scores_leaderboard_get"];
         put?: never;
@@ -53,7 +53,7 @@ export interface paths {
         };
         /**
          * Leaderboard
-         * @description Highest individual streaks, highest first.
+         * @description Highest individual streaks, highest first, scoped to one set.
          */
         get: operations["leaderboard_api_scores_top_get"];
         put?: never;
@@ -821,6 +821,11 @@ export interface components {
             /** Streak */
             streak: number;
             /**
+             * Set Slug
+             * @default world
+             */
+            set_slug: string;
+            /**
              * Created At
              * Format: date-time
              */
@@ -918,6 +923,7 @@ export interface operations {
             query?: {
                 window?: "daily" | "weekly" | "all_time";
                 limit?: number;
+                set_slug?: string | null;
             };
             header?: never;
             path?: never;
@@ -949,6 +955,7 @@ export interface operations {
         parameters: {
             query?: {
                 limit?: number;
+                set_slug?: string | null;
             };
             header?: never;
             path?: never;

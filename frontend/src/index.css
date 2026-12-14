@@ -406,7 +406,8 @@ body {
   margin: 0.75rem 0 1rem;
 }
 
-.board-tabs button {
+.board-tabs button,
+.set-board-tabs button {
   background: transparent;
   border: 1px solid #c9d8c3;
   border-radius: 999px;
@@ -415,7 +416,8 @@ body {
   cursor: pointer;
 }
 
-.board-tabs button.active {
+.board-tabs button.active,
+.set-board-tabs button.active {
   background: #2f6b3e;
   border-color: #2f6b3e;
   color: #fff;
@@ -610,4 +612,18 @@ button:disabled {
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: #68796b;
+}
+
+.set-board-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+  margin: 0.7rem 0 0.1rem;
+}
+
+.set-board-tabs button {
+  font-size: 0.78rem;
+  padding: 0.22rem 0.6rem;
+  white-space: nowrap;
 }

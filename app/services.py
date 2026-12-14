@@ -78,11 +78,19 @@ def record_game_over(
     return score
 
 
-def get_leaderboard(db: Session, limit: int = 10) -> list[Score]:
-    """Top individual streaks, highest first (earlier run wins ties)."""
+def get_leaderboard(
+    db: Session, limit: int = 10, set_slug: str | None = None
+) -> list[Score]:
+    """Top individual streaks, highest first (earlier run wins ties).
+
+    Scoped to one set (default World) via normalize_set_slug.
+    """
     if limit < 1:
         raise ValueError("limit must be >= 1")
-    return dao.top_scores(db, limit=min(limit, MAX_LEADERBOARD_LIMIT))
+    slug = normalize_set_slug(set_slug)
+    return dao.top_scores(
+        db, limit=min(limit, MAX_LEADERBOARD_LIMIT), set_slug=slug
+    )
 
 
 EASTERN = ZoneInfo("America/New_York")
@@ -112,13 +120,21 @@ def leaderboard_window_start(window: str, now: datetime | None = None) -> dateti
 
 
 def get_leaderboard_window(
-    db: Session, window: str = "all_time", limit: int = 10, *, now: datetime | None = None
+    db: Session,
+    window: str = "all_time",
+    limit: int = 10,
+    *,
+    now: datetime | None = None,
+    set_slug: str | None = None,
 ) -> list[Score]:
-    """Top individual streaks within a reset window (daily/weekly/all-time)."""
+    """Top individual streaks within a reset window, scoped to one set."""
     if limit < 1:
         raise ValueError("limit must be >= 1")
+    slug = normalize_set_slug(set_slug)
     since = leaderboard_window_start(window, now)
-    return dao.top_scores(db, limit=min(limit, MAX_LEADERBOARD_LIMIT), since=since)
+    return dao.top_scores(
+        db, limit=min(limit, MAX_LEADERBOARD_LIMIT), since=since, set_slug=slug
+    )
 
 
 # --- telemetry -------------------------------------------------------------

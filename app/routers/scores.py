@@ -27,16 +27,26 @@ def record_game_over(payload: ScoreCreate, db: Session = Depends(get_db)):
 def leaderboard_window(
     window: Literal["daily", "weekly", "all_time"] = Query(default="daily"),
     limit: int = Query(default=10, ge=1, le=100),
+    set_slug: str | None = Query(default=None, max_length=32),
     db: Session = Depends(get_db),
 ):
-    """Top streaks for a reset window (daily/weekly reset midnight Eastern)."""
-    return services.get_leaderboard_window(db, window=window, limit=limit)
+    """Top streaks for a reset window and set (default World)."""
+    try:
+        return services.get_leaderboard_window(
+            db, window=window, limit=limit, set_slug=set_slug
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @router.get("/top", response_model=list[ScoreRead])
 def leaderboard(
     limit: int = Query(default=10, ge=1, le=100),
+    set_slug: str | None = Query(default=None, max_length=32),
     db: Session = Depends(get_db),
 ):
-    """Highest individual streaks, highest first."""
-    return services.get_leaderboard(db, limit=limit)
+    """Highest individual streaks, highest first, scoped to one set."""
+    try:
+        return services.get_leaderboard(db, limit=limit, set_slug=set_slug)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc

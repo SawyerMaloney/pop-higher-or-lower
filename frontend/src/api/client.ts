@@ -109,9 +109,12 @@ export type LeaderboardWindow = "daily" | "weekly" | "all_time";
 export async function getLeaderboard(
   window: LeaderboardWindow = "daily",
   limit = 10,
+  setSlug?: string,
 ): Promise<ScoreRead[]> {
+  const setParam =
+    setSlug && setSlug !== "world" ? `&set_slug=${encodeURIComponent(setSlug)}` : "";
   return parseJson<ScoreRead[]>(
-    await fetch(`/api/scores/leaderboard?window=${window}&limit=${limit}`),
+    await fetch(`/api/scores/leaderboard?window=${window}&limit=${limit}${setParam}`),
   );
 }
 
