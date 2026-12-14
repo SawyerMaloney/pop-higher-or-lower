@@ -120,6 +120,16 @@ npm run typegen    # regenerate src/api/schema.d.ts from the backend OpenAPI sch
 
 Restart the backend after building the frontend so it mounts `/assets`.
 
+## Hosting
+
+The production instance is this machine: uvicorn on `127.0.0.1:8000`
+behind a named Cloudflare Tunnel (`pop-game`), serving
+**https://population.deignan.dev** (the apex `deignan.dev` routes to the
+same service). Tunnel config and credentials live in `~/.cloudflared/`
+(never commit them); the connector runs as the `pop-tunnel` user systemd
+service. This machine must stay on (and someone logged in after a
+reboot) for the site to be up.
+
 ## Tests
 
 ```bash
@@ -197,5 +207,7 @@ AGENTS.md            recorded design decisions
 
 ## Planned next
 
+- Move hosting to AWS (EC2/Lightsail running the same cloudflared
+  connector) so the site stays up when this machine is off
 - Country CRUD pages (with flag upload)
 - A separate `/scores` leaderboard page (the game-over overlay has the top-10 list)
