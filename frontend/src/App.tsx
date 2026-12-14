@@ -22,9 +22,16 @@ import type {
   ScoreRead,
 } from "./api/client";
 
-// Daily mode ships dark behind this flag (VITE_DAILY_ENABLED=true to enable
-// in a dev/build). No Daily button renders while it is off.
-const DAILY_ENABLED = import.meta.env.VITE_DAILY_ENABLED === "true";
+// Daily mode is live by default; VITE_DAILY_ENABLED=false is the kill
+// switch. The Daily pill only renders when a theme is scheduled for
+// today (Eastern), so it self-hides on unscheduled days. The /daily
+// path additionally starts in Daily mode.
+const ON_DAILY_PATH =
+  typeof window !== "undefined" &&
+  (window.location.pathname === "/daily" ||
+    window.location.pathname === "/daily/");
+const DAILY_ENABLED =
+  import.meta.env.VITE_DAILY_ENABLED !== "false" || ON_DAILY_PATH;
 
 type Mode = "free" | "daily";
 
@@ -77,6 +84,7 @@ const fmtDuration = (seconds: number) => {
 };
 
 const HOW_TO_PLAY_KEY = "pop-higher-or-lower:how-to-play:v1";
+const DAILY_INFO_KEY = "pop-higher-or-lower:daily-info:v1";
 const VISITOR_ID_KEY = "pop-higher-or-lower:visitor_id";
 
 function getOrCreateVisitorId(): string {
@@ -100,6 +108,14 @@ function hasSeenHowToPlay(): boolean {
   }
 }
 
+function hasSeenDailyInfo(): boolean {
+  try {
+    return localStorage.getItem(DAILY_INFO_KEY) !== null;
+  } catch {
+    return true;
+  }
+}
+
 export default function App() {
   const [slots, setSlots] = useState<Slot[]>([]);
   const [score, setScore] = useState(0);
@@ -115,14 +131,16 @@ export default function App() {
   const [boardWindow, setBoardWindow] = useState<LeaderboardWindow>("daily");
   const [leaderboardError, setLeaderboardError] = useState<string | null>(null);
   const [visitorId] = useState(getOrCreateVisitorId);
-  const [mode, setMode] = useState<Mode>("free");
-  const modeRef = useRef<Mode>("free");
+  const [mode, setMode] = useState<Mode>(ON_DAILY_PATH ? "daily" : "free");
+  const modeRef = useRef<Mode>(ON_DAILY_PATH ? "daily" : "free");
   const [dailyAvailable, setDailyAvailable] = useState(false);
   const [dailyTheme, setDailyTheme] = useState<DailyThemePublic | null>(null);
   const [dailyAttempt, setDailyAttempt] = useState<DailyAttemptState | null>(null);
   const dailyAttemptRef = useRef<DailyAttemptState | null>(null);
   const [dailyPerfect, setDailyPerfect] = useState(false);
   const [dailyRank, setDailyRank] = useState<number | null>(null);
+  const [dailyPct, setDailyPct] = useState<number | null>(null);
+  const [showDailyInfo, setShowDailyInfo] = useState(false);
   const [dailyBoard, setDailyBoard] = useState<DailyLeaderboardEntry[]>([]);
   const [dailyBoardError, setDailyBoardError] = useState<string | null>(null);
   const sessionIdRef = useRef<string>(crypto.randomUUID());
@@ -138,6 +156,32 @@ export default function App() {
     }
     setShowHowToPlay(false);
   }, []);
+
+  const closeDailyInfo = useCallback(() => {
+    try {
+      localStorage.setItem(DAILY_INFO_KEY, "seen");
+    } catch {
+      // storage unavailable; modal simply reappears next load
+    }
+    setShowDailyInfo(false);
+  }, []);
+
+  // First visit to Daily mode: explain it, like the how-to-play modal.
+  // Waits until any how-to-play modal has been dismissed so they don't stack.
+  useEffect(() => {
+    if (mode === "daily" && DAILY_ENABLED && !showHowToPlay && !hasSeenDailyInfo()) {
+      setShowDailyInfo(true);
+    }
+  }, [mode, showHowToPlay]);
+
+  useEffect(() => {
+    if (!showDailyInfo) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeDailyInfo();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [showDailyInfo, closeDailyInfo]);
 
   useEffect(() => {
     if (!showHowToPlay) return;
@@ -164,6 +208,7 @@ export default function App() {
       setSaveMessage(null);
       setDailyPerfect(false);
       setDailyRank(null);
+      setDailyPct(null);
       try {
         if (targetMode === "daily" && DAILY_ENABLED) {
           const res = await startDaily({
@@ -207,9 +252,16 @@ export default function App() {
     let cancelled = false;
     getDailyStatus(visitorId)
       .then((s) => {
-        if (!cancelled && s.available) {
+        if (cancelled) return;
+        if (s.available) {
           setDailyAvailable(true);
           setDailyTheme(s.theme ?? null);
+        } else if (ON_DAILY_PATH) {
+          // Test path but nothing scheduled today: fall back to free play
+          // instead of dead-ending on the daily-start error.
+          modeRef.current = "free";
+          setMode("free");
+          void loadSession("initial", "free");
         }
       })
       .catch(() => {
@@ -365,6 +417,7 @@ export default function App() {
       scoreRef.current = result.score;
       setScore(result.score);
       setDailyPerfect(false);
+      setDailyPct((result as DailyGuessResponse).better_than_pct ?? null);
       // Let the reveal/shake play out before the game-over overlay lands.
       window.setTimeout(() => setGameOver(true), 1200);
       return; // locked stays true; game over
@@ -378,6 +431,7 @@ export default function App() {
       const dailyResult = result as DailyGuessResponse;
       setDailyPerfect(true);
       setDailyRank(dailyResult.rank ?? null);
+      setDailyPct(dailyResult.better_than_pct ?? null);
       window.setTimeout(() => setGameOver(true), 1200);
       return; // locked stays true; game over
     }
@@ -448,9 +502,17 @@ export default function App() {
           >
             ?
           </button>
-          <div className="score-pill">
+          <div
+            className={
+              mode === "daily" && dailyAttempt && !dailyAttempt.ranked
+                ? "score-pill practice-pill"
+                : "score-pill"
+            }
+          >
             {mode === "daily"
-              ? `${score}/${dailyAttempt?.totalPairs ?? dailyTheme?.pair_count ?? "?"}`
+              ? `${score}/${dailyAttempt?.totalPairs ?? dailyTheme?.pair_count ?? "?"}${
+                  dailyAttempt && !dailyAttempt.ranked ? " · Practice" : ""
+                }`
               : `Streak ${score}`}
           </div>
         </div>
@@ -470,15 +532,13 @@ export default function App() {
             type="button"
             className={mode === "daily" ? "active" : undefined}
             aria-pressed={mode === "daily"}
-            onClick={() => switchMode("daily")}
+            onClick={() =>
+              mode === "daily" ? setShowDailyInfo(true) : switchMode("daily")
+            }
           >
             Daily{dailyTheme ? ` · ${dailyTheme.title}` : ""}
           </button>
         </div>
-      )}
-
-      {mode === "daily" && dailyTheme && (
-        <div className="daily-theme-line">{dailyTheme.blurb}</div>
       )}
 
       {error && (
@@ -539,6 +599,38 @@ export default function App() {
               until you get one wrong.
             </p>
             <button type="button" className="play-again" autoFocus onClick={closeHowToPlay}>
+              Start playing
+            </button>
+          </section>
+        </div>
+      )}
+
+      {showDailyInfo && (
+        <div
+          className="overlay"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) closeDailyInfo();
+          }}
+        >
+          <section
+            className="sheet how-to-play"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="daily-info-title"
+          >
+            <h2 id="daily-info-title">Daily game</h2>
+            <p className="how-to-intro">
+              {dailyTheme ? (
+                <>
+                  Today's theme: {dailyTheme.title}.
+                  <br />
+                  <br />
+                </>
+              ) : null}
+              One try per day. Get all the pairs correct to put your name
+              on the leaderboard.
+            </p>
+            <button type="button" className="play-again" autoFocus onClick={closeDailyInfo}>
               Start playing
             </button>
           </section>
@@ -628,11 +720,22 @@ export default function App() {
       {gameOver && mode === "daily" && dailyAttempt && (
         <div className="overlay">
           <section className="sheet" aria-label="Daily result">
-            <h2>{dailyPerfect ? "Perfect day!" : "Run over"}</h2>
+            <h2>
+              {dailyPerfect
+                ? dailyAttempt.ranked
+                  ? "Perfect day!"
+                  : "Perfect practice run"
+                : "Run over"}
+            </h2>
             <p className="final-score">
               You got <strong>{score} of {dailyAttempt.totalPairs}</strong> right
               {dailyTheme ? <> — {dailyTheme.title}</> : null}
             </p>
+            {dailyAttempt.ranked && dailyPct !== null && (
+              <p className="percentile-line">
+                You scored better than <strong>{dailyPct}%</strong> of today's players.
+              </p>
+            )}
 
             {dailyAttempt.ranked && dailyPerfect ? (
               <>

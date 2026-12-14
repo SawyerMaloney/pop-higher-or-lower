@@ -160,6 +160,20 @@ def list_daily_perfects(db: Session, eastern_date: str) -> list[DailyAttempt]:
     return list(db.scalars(stmt))
 
 
+def list_daily_finished_ranked(db: Session, eastern_date: str) -> list[DailyAttempt]:
+    """Finished (perfect or lost) ranked attempts for a date."""
+    stmt = (
+        select(DailyAttempt)
+        .where(
+            DailyAttempt.eastern_date == eastern_date,
+            DailyAttempt.is_ranked.is_(True),
+            DailyAttempt.status.in_(["perfect", "lost"]),
+        )
+        .order_by(DailyAttempt.id.asc())
+    )
+    return list(db.scalars(stmt))
+
+
 # --- events (telemetry) ----------------------------------------------------
 
 def add_event(

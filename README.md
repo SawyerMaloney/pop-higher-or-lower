@@ -57,8 +57,9 @@ game-over overlay).
   Field Atlas (sage/moss/clay, Instrument Serif + Sans, dotted tile
   borders — see `design-mocks/`; the gallery is served at `/design-mocks`).
 - **Daily mode** (`app/daily.py`, `app/routers/daily.py`) — themed daily
-  challenges behind the `VITE_DAILY_ENABLED` frontend feature flag (off by
-  default; no Daily button renders while off). Each Eastern date has at
+  challenges, live by default (`VITE_DAILY_ENABLED=false` is the kill
+  switch; the Daily pill renders only on scheduled Eastern dates and the
+  `/daily` path starts in Daily mode). Each Eastern date has at
   most one theme from a hand-authored schedule in code (`DAILY_SCHEDULE`;
   unlisted dates have no daily). The day's list is deterministic (seeded
   by date + theme), pairs disjoint, server state in `daily_attempts`:

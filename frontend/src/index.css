@@ -125,12 +125,12 @@ body {
   font-weight: 700;
 }
 
-.daily-theme-line {
-  flex: none;
-  text-align: center;
-  color: #68796b;
-  font-size: 0.85rem;
-  padding: 0 1rem 0.5rem;
+
+/* Practice daily runs: dotted clay pill in the HUD. */
+.score-pill.practice-pill {
+  border-style: dotted;
+  border-color: #b14e22;
+  color: #b14e22;
 }
 
 .banner {
@@ -337,6 +337,12 @@ body {
 .sheet .final-score {
   margin: 0 0 1rem;
   color: #68796b;
+}
+
+.percentile-line {
+  margin: -0.5rem 0 1rem;
+  color: #42544a;
+  font-weight: 600;
 }
 
 .sheet form {

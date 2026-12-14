@@ -209,14 +209,15 @@ THEMES_BY_SLUG = {t.slug: t for t in THEMES}
 # Hand-authored schedule: Eastern date -> theme slug. An unlisted date has
 # no daily challenge (the frontend hides the Daily button). Editing this
 # dict in code review is the entire scheduling workflow.
+# Shifted +1 day on 2026-12-14: the Dec 13 (wwii) slot never ran.
 DAILY_SCHEDULE: dict[date, str] = {
-    date(2026, 12, 13): "wwii",
-    date(2026, 12, 14): "cold-war",
-    date(2026, 12, 15): "neighbours",
-    date(2026, 12, 16): "monarchies",
-    date(2026, 12, 17): "landlocked",
-    date(2026, 12, 18): "islands",
-    date(2026, 12, 19): "world",
+    date(2026, 12, 14): "wwii",
+    date(2026, 12, 15): "cold-war",
+    date(2026, 12, 16): "neighbours",
+    date(2026, 12, 17): "monarchies",
+    date(2026, 12, 18): "landlocked",
+    date(2026, 12, 19): "islands",
+    date(2026, 12, 20): "world",
 }
 
 
@@ -366,6 +367,7 @@ class DailyGuessOutcome:
     perfect: bool
     ranked: bool
     rank: int | None
+    better_than_pct: int | None = None
 
 
 @dataclass(frozen=True)
@@ -511,6 +513,30 @@ def start_daily_attempt(
     )
 
 
+def _better_than_pct(db: Session, attempt: DailyAttempt) -> int | None:
+    """Percentage of today's other finished ranked attempts this run beat.
+
+    Worse = fewer correct pairs, or same correct count but slower finish
+    (equal correct counts only occur between perfect runs). None when
+    there are no other finished ranked attempts to compare against.
+    """
+    others = [
+        a
+        for a in dao.list_daily_finished_ranked(db, str(attempt.eastern_date))
+        if a.id != attempt.id
+    ]
+    if not others:
+        return None
+    mine = _duration_seconds(attempt)
+    worse = sum(
+        1
+        for o in others
+        if o.correct_count < attempt.correct_count
+        or (o.correct_count == attempt.correct_count and _duration_seconds(o) > mine)
+    )
+    return int(100 * worse / len(others) + 0.5)
+
+
 def submit_daily_guess(
     db: Session, attempt_id: int, visitor_id: str, selected_country_id: int
 ) -> DailyGuessOutcome:
@@ -623,6 +649,9 @@ def submit_daily_guess(
         perfect=perfect,
         ranked=attempt.is_ranked,
         rank=_rank_for(db, attempt) if perfect else None,
+        better_than_pct=(
+            _better_than_pct(db, attempt) if finished and attempt.is_ranked else None
+        ),
     )
 
 

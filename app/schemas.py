@@ -151,6 +151,11 @@ class DailyGuessResponse(BaseModel):
     perfect: bool = False
     ranked: bool = False
     rank: int | None = None
+    # Ranked attempts only, on the finishing guess: percentage (0-100) of
+    # today's other finished ranked attempts with a worse run (fewer
+    # correct pairs, or same correct count but slower). None when there
+    # are no other finished ranked attempts to compare against.
+    better_than_pct: int | None = Field(default=None, ge=0, le=100)
 
 
 class DailyAttemptSummary(BaseModel):

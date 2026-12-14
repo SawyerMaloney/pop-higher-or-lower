@@ -1,5 +1,5 @@
 import json
-from datetime import date
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -9,7 +9,7 @@ from app import daily, dao
 from app.daily import DailyThemeDefinition, NamedCountryPair
 from app.schemas import CountryPair
 
-FIXED_DATE = min(daily.DAILY_SCHEDULE)  # 2026-12-13, wwii
+FIXED_DATE = min(daily.DAILY_SCHEDULE)  # 2026-12-14, wwii
 
 
 def _load_dataset():
@@ -273,3 +273,36 @@ def test_daily_api_unknown_attempt(client, monkeypatch):
         json={"attempt_id": 99999, "visitor_id": "v", "selected_country_id": 1},
     )
     assert resp.status_code == 404
+
+
+def test_better_than_pct_ranks_by_correct_then_duration(db_session):
+    _seed_all_db(db_session)
+    attempts = []
+    for i, secs in enumerate([30, 10, 20]):
+        visitor = f"pct-{i}"
+        info = daily.start_daily_attempt(db_session, visitor, eastern_date=FIXED_DATE)
+        outcome = _play(db_session, info.attempt.id, visitor, correct=True)
+        if i == 0:
+            assert outcome.better_than_pct is None  # no others to compare yet
+        att = dao.get_daily_attempt(db_session, info.attempt.id)
+        att.started_at = datetime(2026, 12, 14, 12, 0, 0)
+        att.finished_at = att.started_at + timedelta(seconds=secs)
+        db_session.commit()
+        attempts.append(att)
+
+    # Durations 30s / 10s / 20s among perfects: slowest beats nobody,
+    # fastest beats everybody, middle beats only the slowest.
+    assert daily._better_than_pct(db_session, attempts[0]) == 0
+    assert daily._better_than_pct(db_session, attempts[1]) == 100
+    assert daily._better_than_pct(db_session, attempts[2]) == 50
+
+    # A lost run (0 correct) beats none of the perfects.
+    info = daily.start_daily_attempt(db_session, "pct-loser", eastern_date=FIXED_DATE)
+    outcome = _play(db_session, info.attempt.id, "pct-loser", correct=False)
+    assert outcome.better_than_pct == 0
+
+    # A new fast perfect beats the loser (fewer correct) and all slower
+    # perfects: 100% of the field.
+    info = daily.start_daily_attempt(db_session, "pct-fast", eastern_date=FIXED_DATE)
+    outcome = _play(db_session, info.attempt.id, "pct-fast", correct=True)
+    assert outcome.better_than_pct == 100
