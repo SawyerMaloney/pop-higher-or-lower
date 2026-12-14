@@ -100,11 +100,7 @@ def design_mocks_gallery(request: Request):
     )
 
 
-# /daily serves the same SPA as /; the frontend enables Daily mode only
-# on that path. Deliberately unlinked from the main page (test route).
 @app.get("/")
-@app.get("/daily")
-@app.get("/daily/")
 def home(request: Request, db: Session = Depends(get_db)):
     index_html = FRONTEND_DIST / "index.html"
     if index_html.is_file():

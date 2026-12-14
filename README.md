@@ -58,8 +58,8 @@ game-over overlay).
   borders — see `design-mocks/`; the gallery is served at `/design-mocks`).
 - **Daily mode** (`app/daily.py`, `app/routers/daily.py`) — themed daily
   challenges, live by default (`VITE_DAILY_ENABLED=false` is the kill
-  switch; the Daily pill renders only on scheduled Eastern dates and the
-  `/daily` path starts in Daily mode). Each Eastern date has at
+  switch; the Daily pill renders only on scheduled Eastern dates). Each
+  Eastern date has at
   most one theme from a hand-authored schedule in code (`DAILY_SCHEDULE`;
   unlisted dates have no daily). The day's list is deterministic (seeded
   by date + theme), pairs disjoint, server state in `daily_attempts`:

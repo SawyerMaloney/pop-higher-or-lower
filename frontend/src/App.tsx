@@ -24,14 +24,8 @@ import type {
 
 // Daily mode is live by default; VITE_DAILY_ENABLED=false is the kill
 // switch. The Daily pill only renders when a theme is scheduled for
-// today (Eastern), so it self-hides on unscheduled days. The /daily
-// path additionally starts in Daily mode.
-const ON_DAILY_PATH =
-  typeof window !== "undefined" &&
-  (window.location.pathname === "/daily" ||
-    window.location.pathname === "/daily/");
-const DAILY_ENABLED =
-  import.meta.env.VITE_DAILY_ENABLED !== "false" || ON_DAILY_PATH;
+// today (Eastern), so it self-hides on unscheduled days.
+const DAILY_ENABLED = import.meta.env.VITE_DAILY_ENABLED !== "false";
 
 type Mode = "free" | "daily";
 
@@ -131,8 +125,8 @@ export default function App() {
   const [boardWindow, setBoardWindow] = useState<LeaderboardWindow>("daily");
   const [leaderboardError, setLeaderboardError] = useState<string | null>(null);
   const [visitorId] = useState(getOrCreateVisitorId);
-  const [mode, setMode] = useState<Mode>(ON_DAILY_PATH ? "daily" : "free");
-  const modeRef = useRef<Mode>(ON_DAILY_PATH ? "daily" : "free");
+  const [mode, setMode] = useState<Mode>("free");
+  const modeRef = useRef<Mode>("free");
   const [dailyAvailable, setDailyAvailable] = useState(false);
   const [dailyTheme, setDailyTheme] = useState<DailyThemePublic | null>(null);
   const [dailyAttempt, setDailyAttempt] = useState<DailyAttemptState | null>(null);
@@ -245,8 +239,8 @@ export default function App() {
     void loadSession();
   }, [loadSession]);
 
-  // Feature-flagged daily availability: no Daily button unless enabled in
-  // the build *and* a theme is scheduled for today (Eastern).
+  // Daily availability: no Daily pill unless enabled *and* a theme is
+  // scheduled for today (Eastern).
   useEffect(() => {
     if (!DAILY_ENABLED) return;
     let cancelled = false;
@@ -256,12 +250,6 @@ export default function App() {
         if (s.available) {
           setDailyAvailable(true);
           setDailyTheme(s.theme ?? null);
-        } else if (ON_DAILY_PATH) {
-          // Test path but nothing scheduled today: fall back to free play
-          // instead of dead-ending on the daily-start error.
-          modeRef.current = "free";
-          setMode("free");
-          void loadSession("initial", "free");
         }
       })
       .catch(() => {
