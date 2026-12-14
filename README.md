@@ -55,12 +55,13 @@ game-over overlay).
   first-time "How to play" modal (reopenable via the `?` HUD button)
   explains the loop; the HUD tracks the current streak. Visual theme:
   Field Atlas (sage/moss/clay, Instrument Serif + Sans, dotted tile
-  borders — see `design-mocks/`; the gallery is served at `/design-mocks`).
+  borders).
 - **Daily mode** (`app/daily.py`, `app/routers/daily.py`) — themed daily
   challenges, live by default (`VITE_DAILY_ENABLED=false` is the kill
   switch; the Daily pill renders only on scheduled Eastern dates). Each
   Eastern date has at
-  most one theme from a hand-authored schedule in code (`DAILY_SCHEDULE`;
+  most one theme from the schedule in `daily_themes.json` (repo root —
+  themes + schedule as data, validated into typed models at import;
   unlisted dates have no daily). The day's list is deterministic (seeded
   by date + theme), pairs disjoint, server state in `daily_attempts`:
   one ranked attempt per visitor per day, practice thereafter, perfect
@@ -178,7 +179,8 @@ app/
   models.py          Country, Player, Score, Event tables
   dao.py             data-access functions (flush-only)
   services.py        record_game_over, get_leaderboard, game logic
-  daily.py           daily themes/schedule, pair generation, attempts
+  daily.py           daily engine: pair generation, attempts
+                     (themes/schedule data lives in daily_themes.json)
   schemas.py         Pydantic request/response models
   seed.py            seed countries table from countries.json if empty
   routers/           scores.py, game.py, daily.py, telemetry.py (JSON APIs),

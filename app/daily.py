@@ -2,18 +2,21 @@
 
 Deliberately separate from the free-play engine in app/services.py, sharing
 only the pair/guess resolution (`resolve_pair`) and the response protocol
-(`next_pair`). Theme definitions and the date schedule are hand-authored
-data in this module; there is no CLI, admin editor, or schedule table —
-editing this file (in git) is how a day gets its theme. If a date has no
+(`next_pair`). Theme definitions and the date schedule are data in
+daily_themes.json (repo root), validated into DailyThemeDefinition
+models at import; there is no CLI, admin editor, or schedule table —
+editing that file (in git) is how a day gets its theme. If a date has no
 schedule entry, there is no daily that day and the frontend hides it.
 """
 
 import hashlib
+import json
 import random
 import uuid
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date, datetime, timezone
+from pathlib import Path
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -71,154 +74,42 @@ class DailyThemeDefinition(BaseModel):
         return self
 
 
-WWII_THEME = DailyThemeDefinition(
-    slug="wwii",
-    title="Axis vs. Allies",
-    blurb="World War II — every pair is one Axis power against one Allied power.",
-    target_pairs=10,
-    pairing="proximity",
-    side_a=["Germany", "Italy", "Japan", "Hungary", "Romania", "Bulgaria", "Finland", "Croatia", "Slovakia"],
-    side_b=[
-        "United States", "United Kingdom", "France", "Russia", "China", "Canada",
-        "Australia", "Poland", "Netherlands", "Belgium", "Norway", "Greece",
-        "South Africa", "New Zealand", "India", "Brazil", "Mexico", "Philippines",
-    ],
-)
+# Theme definitions and the date schedule live in daily_themes.json (repo
+# root) — data only, validated into DailyThemeDefinition models at import so
+# a malformed file fails fast at startup. The schedule starts 2026-12-14
+# (the Dec 13 wwii slot never ran); an unlisted date has no daily.
+DAILY_THEMES_PATH = Path(__file__).resolve().parent.parent / "daily_themes.json"
 
-COLD_WAR_THEME = DailyThemeDefinition(
-    slug="cold-war",
-    title="Cold War Blocs",
-    blurb="Cold War standoff — every pair is one NATO member against one former Warsaw Pact / Soviet successor state.",
-    target_pairs=10,
-    pairing="proximity",
-    side_a=[
-        "United States", "Canada", "United Kingdom", "France", "Germany", "Italy",
-        "Spain", "Poland", "Netherlands", "Belgium", "Norway", "Denmark", "Greece",
-        "Portugal", "Türkiye", "Iceland", "Luxembourg", "Albania",
-    ],
-    side_b=[
-        "Russia", "Belarus", "Ukraine", "Kazakhstan", "Uzbekistan", "Armenia",
-        "Azerbaijan", "Georgia", "Moldova", "Kyrgyzstan", "Tajikistan", "Turkmenistan",
-    ],
-)
 
-NEIGHBOURS_THEME = DailyThemeDefinition(
-    slug="neighbours",
-    title="Bordering Countries",
-    blurb="Every pair shares a land border.",
-    target_pairs=10,
-    pairing="explicit",
-    pairs=[
-        NamedCountryPair(country_a="France", country_b="Germany"),
-        NamedCountryPair(country_a="India", country_b="Pakistan"),
-        NamedCountryPair(country_a="Spain", country_b="Portugal"),
-        NamedCountryPair(country_a="Poland", country_b="Ukraine"),
-        NamedCountryPair(country_a="Brazil", country_b="Argentina"),
-        NamedCountryPair(country_a="Norway", country_b="Sweden"),
-        NamedCountryPair(country_a="Thailand", country_b="Vietnam"),
-        NamedCountryPair(country_a="Kenya", country_b="Ethiopia"),
-        NamedCountryPair(country_a="Egypt", country_b="Libya"),
-        NamedCountryPair(country_a="Mexico", country_b="United States"),
-        NamedCountryPair(country_a="China", country_b="Russia"),
-        NamedCountryPair(country_a="South Korea", country_b="North Korea"),
-        NamedCountryPair(country_a="Iran", country_b="Iraq"),
-    ],
-)
+class DailyThemesFile(BaseModel):
+    """Shape of daily_themes.json: the theme list plus date -> slug schedule."""
 
-MONARCHIES_THEME = DailyThemeDefinition(
-    slug="monarchies",
-    title="Kingdoms vs. Republics",
-    blurb="Every pair is one monarchy against one republic.",
-    target_pairs=10,
-    pairing="proximity",
-    side_a=[
-        "United Kingdom", "Spain", "Netherlands", "Belgium", "Denmark", "Sweden",
-        "Norway", "Japan", "Thailand", "Cambodia", "Morocco", "Saudi Arabia",
-        "Jordan", "Eswatini", "Bhutan", "Malaysia", "Tonga", "Brunei", "Lesotho",
-        "Qatar", "Oman", "Kuwait", "Bahrain", "Luxembourg", "Monaco", "Liechtenstein",
-    ],
-    side_b=[
-        "United States", "France", "Germany", "Italy", "Poland", "India", "Brazil",
-        "Mexico", "Egypt", "Türkiye", "Argentina", "Indonesia", "Philippines",
-        "Vietnam", "Kenya", "Nigeria", "Chile", "Peru", "Colombia", "Finland",
-    ],
-)
+    model_config = ConfigDict(extra="forbid")
 
-LANDLOCKED_THEME = DailyThemeDefinition(
-    slug="landlocked",
-    title="Landlocked vs. Coastal",
-    blurb="Every pair is one landlocked country against one coastal country.",
-    target_pairs=10,
-    pairing="proximity",
-    side_a=[
-        "Afghanistan", "Armenia", "Belarus", "Bhutan", "Bolivia", "Botswana",
-        "Burkina Faso", "Burundi", "Central African Republic", "Chad", "Czechia",
-        "Eswatini", "Ethiopia", "Hungary", "Kazakhstan", "Kosovo", "Kyrgyzstan",
-        "Laos", "Lesotho", "Luxembourg", "Malawi", "Mali", "Moldova", "Mongolia",
-        "Nepal", "Niger", "North Macedonia (Greece)", "Paraguay", "Rwanda",
-        "Serbia", "Slovakia", "South Sudan", "Switzerland", "Tajikistan",
-        "Uganda", "Uzbekistan", "Zambia", "Zimbabwe", "Austria", "Andorra",
-        "Liechtenstein", "San Marino", "Vatican City",
-    ],
-    side_b=[
-        "United States", "United Kingdom", "France", "Germany", "Italy", "Spain",
-        "Portugal", "Japan", "Australia", "Brazil", "Argentina", "Mexico", "Egypt",
-        "India", "China", "Indonesia", "Norway", "Denmark", "Greece", "Türkiye",
-    ],
-)
+    themes: list[DailyThemeDefinition] = Field(min_length=1)
+    schedule: dict[date, str] = Field(default_factory=dict)
 
-ISLANDS_THEME = DailyThemeDefinition(
-    slug="islands",
-    title="Islands vs. Mainland",
-    blurb="Every pair is one island nation against one mainland country.",
-    target_pairs=10,
-    pairing="proximity",
-    side_a=[
-        "Japan", "United Kingdom", "Ireland", "Iceland", "Cuba", "Sri Lanka",
-        "Philippines", "Indonesia", "Madagascar", "New Zealand", "Taiwan",
-        "Cyprus", "Malta", "Jamaica", "Haiti", "Dominican Republic",
-        "Trinidad and Tobago", "Mauritius", "Seychelles", "Fiji",
-        "Papua New Guinea", "Singapore", "Bahamas", "Barbados",
-    ],
-    side_b=[
-        "United States", "France", "Germany", "Italy", "Spain", "Brazil",
-        "Argentina", "Mexico", "Egypt", "India", "China", "Russia", "Thailand",
-        "Vietnam", "Kenya", "Nigeria", "Poland", "Ukraine", "Türkiye",
-    ],
-)
+    @model_validator(mode="after")
+    def _references(self):
+        slugs = [t.slug for t in self.themes]
+        if len(slugs) != len(set(slugs)):
+            raise ValueError("daily_themes.json: duplicate theme slug")
+        unknown = sorted(set(self.schedule.values()) - set(slugs))
+        if unknown:
+            raise ValueError(
+                f"daily_themes.json: schedule references unknown theme(s) {unknown}"
+            )
+        return self
 
-WORLD_THEME = DailyThemeDefinition(
-    slug="world",
-    title="The World",
-    blurb="Anywhere on Earth — twenty countries, drawn blind.",
-    target_pairs=10,
-    pairing="mixed",
-)
 
-THEMES = [
-    WWII_THEME,
-    COLD_WAR_THEME,
-    NEIGHBOURS_THEME,
-    MONARCHIES_THEME,
-    LANDLOCKED_THEME,
-    ISLANDS_THEME,
-    WORLD_THEME,
-]
+def _load_daily_themes(path: Path = DAILY_THEMES_PATH) -> DailyThemesFile:
+    return DailyThemesFile.model_validate(json.loads(path.read_text(encoding="utf-8")))
+
+
+_themes_file = _load_daily_themes()
+THEMES = _themes_file.themes
 THEMES_BY_SLUG = {t.slug: t for t in THEMES}
-
-# Hand-authored schedule: Eastern date -> theme slug. An unlisted date has
-# no daily challenge (the frontend hides the Daily button). Editing this
-# dict in code review is the entire scheduling workflow.
-# Shifted +1 day on 2026-12-14: the Dec 13 (wwii) slot never ran.
-DAILY_SCHEDULE: dict[date, str] = {
-    date(2026, 12, 14): "wwii",
-    date(2026, 12, 15): "cold-war",
-    date(2026, 12, 16): "neighbours",
-    date(2026, 12, 17): "monarchies",
-    date(2026, 12, 18): "landlocked",
-    date(2026, 12, 19): "islands",
-    date(2026, 12, 20): "world",
-}
+DAILY_SCHEDULE: dict[date, str] = _themes_file.schedule
 
 
 def eastern_today(now_utc: datetime | None = None) -> date:

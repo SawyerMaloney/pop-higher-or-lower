@@ -47,13 +47,6 @@ if CONTINENTS_DIR.is_dir():
         StaticFiles(directory=CONTINENTS_DIR),
         name="continents",
     )
-DESIGN_MOCKS_DIR = PROJECT_ROOT / "design-mocks"
-if DESIGN_MOCKS_DIR.is_dir():
-    app.mount(
-        "/design-assets",
-        StaticFiles(directory=DESIGN_MOCKS_DIR),
-        name="design-assets",
-    )
 # Production frontend build (frontend/dist) is served by the backend;
 # in development Vite serves it instead and proxies /api + /flags +
 # /continents here.
@@ -65,48 +58,6 @@ if (FRONTEND_DIST / "assets").is_dir():
     )
 
 templates = Jinja2Templates(directory=BASE_DIR / "templates")
-
-
-@app.get("/design-mocks")
-def design_mocks_gallery(request: Request):
-    """Style-mock gallery: embedded screenshots of each candidate theme."""
-    if not DESIGN_MOCKS_DIR.is_dir():
-        raise HTTPException(status_code=404)
-    themes = [
-        {
-            "name": "A — Editorial Light",
-            "file": "theme-a-editorial.html",
-            "stem": "theme-a-editorial",
-            "meta": "Fraunces + Inter · paper / vermilion / sage",
-            "desc": "Warm paper, serif wordmark with an italic accent, flags matted like newspaper illustrations, hairline rules and square-ish corners.",
-        },
-        {
-            "name": "B — Swiss Poster",
-            "file": "theme-b-swiss.html",
-            "stem": "theme-b-swiss",
-            "meta": "Archivo · white / black / Swiss red",
-            "desc": "Maximum-contrast poster style: black uppercase grotesque, red periods, zero-radius tiles with hard offset shadows, winner tile inverted to black.",
-        },
-        {
-            "name": "C — Midnight Slate",
-            "file": "theme-c-slate.html",
-            "stem": "theme-c-slate",
-            "meta": "Space Grotesk + Inter + Plex Mono · slate / amber",
-            "desc": "The current dark direction, made deliberate: slate panels, amber as the single brand accent, mono numerals, win/lose washes kept functional.",
-        },
-        {
-            "name": "D — Field Atlas",
-            "file": "theme-d-field.html",
-            "stem": "theme-d-field",
-            "meta": "Instrument Serif + Sans · sage / moss / clay",
-            "desc": "Natural-history field guide: sage paper, serif country names under a letterspaced eyebrow label, soft 20px corners and pill buttons.",
-        },
-    ]
-    return templates.TemplateResponse(
-        request=request,
-        name="design_mocks.html",
-        context={"themes": themes},
-    )
 
 
 @app.get("/")

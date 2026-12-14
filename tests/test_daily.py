@@ -306,3 +306,27 @@ def test_better_than_pct_ranks_by_correct_then_duration(db_session):
     info = daily.start_daily_attempt(db_session, "pct-fast", eastern_date=FIXED_DATE)
     outcome = _play(db_session, info.attempt.id, "pct-fast", correct=True)
     assert outcome.better_than_pct == 100
+
+
+def test_daily_themes_json_loads_and_matches_module_state():
+    loaded = daily._load_daily_themes()
+    assert [t.slug for t in loaded.themes] == [t.slug for t in daily.THEMES]
+    assert loaded.schedule == daily.DAILY_SCHEDULE
+    assert set(loaded.schedule.values()) <= {t.slug for t in loaded.themes}
+    assert min(loaded.schedule) == date(2026, 12, 14)
+
+
+def test_daily_themes_file_rejects_unknown_schedule_slug():
+    bad = {
+        "themes": [
+            {
+                "slug": "test-theme",
+                "title": "Test",
+                "blurb": "Test theme.",
+                "pairing": "mixed",
+            }
+        ],
+        "schedule": {"2026-12-14": "nope"},
+    }
+    with pytest.raises(ValidationError):
+        daily.DailyThemesFile.model_validate(bad)

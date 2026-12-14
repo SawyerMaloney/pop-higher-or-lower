@@ -1,0 +1,345 @@
+{
+  "themes": [
+    {
+      "slug": "wwii",
+      "title": "Axis vs. Allies",
+      "blurb": "World War II — every pair is one Axis power against one Allied power.",
+      "target_pairs": 10,
+      "pairing": "proximity",
+      "side_a": [
+        "Germany",
+        "Italy",
+        "Japan",
+        "Hungary",
+        "Romania",
+        "Bulgaria",
+        "Finland",
+        "Croatia",
+        "Slovakia"
+      ],
+      "side_b": [
+        "United States",
+        "United Kingdom",
+        "France",
+        "Russia",
+        "China",
+        "Canada",
+        "Australia",
+        "Poland",
+        "Netherlands",
+        "Belgium",
+        "Norway",
+        "Greece",
+        "South Africa",
+        "New Zealand",
+        "India",
+        "Brazil",
+        "Mexico",
+        "Philippines"
+      ]
+    },
+    {
+      "slug": "cold-war",
+      "title": "Cold War Blocs",
+      "blurb": "Cold War standoff — every pair is one NATO member against one former Warsaw Pact / Soviet successor state.",
+      "target_pairs": 10,
+      "pairing": "proximity",
+      "side_a": [
+        "United States",
+        "Canada",
+        "United Kingdom",
+        "France",
+        "Germany",
+        "Italy",
+        "Spain",
+        "Poland",
+        "Netherlands",
+        "Belgium",
+        "Norway",
+        "Denmark",
+        "Greece",
+        "Portugal",
+        "Türkiye",
+        "Iceland",
+        "Luxembourg",
+        "Albania"
+      ],
+      "side_b": [
+        "Russia",
+        "Belarus",
+        "Ukraine",
+        "Kazakhstan",
+        "Uzbekistan",
+        "Armenia",
+        "Azerbaijan",
+        "Georgia",
+        "Moldova",
+        "Kyrgyzstan",
+        "Tajikistan",
+        "Turkmenistan"
+      ]
+    },
+    {
+      "slug": "neighbours",
+      "title": "Bordering Countries",
+      "blurb": "Every pair shares a land border.",
+      "target_pairs": 10,
+      "pairing": "explicit",
+      "pairs": [
+        {
+          "country_a": "France",
+          "country_b": "Germany"
+        },
+        {
+          "country_a": "India",
+          "country_b": "Pakistan"
+        },
+        {
+          "country_a": "Spain",
+          "country_b": "Portugal"
+        },
+        {
+          "country_a": "Poland",
+          "country_b": "Ukraine"
+        },
+        {
+          "country_a": "Brazil",
+          "country_b": "Argentina"
+        },
+        {
+          "country_a": "Norway",
+          "country_b": "Sweden"
+        },
+        {
+          "country_a": "Thailand",
+          "country_b": "Vietnam"
+        },
+        {
+          "country_a": "Kenya",
+          "country_b": "Ethiopia"
+        },
+        {
+          "country_a": "Egypt",
+          "country_b": "Libya"
+        },
+        {
+          "country_a": "Mexico",
+          "country_b": "United States"
+        },
+        {
+          "country_a": "China",
+          "country_b": "Russia"
+        },
+        {
+          "country_a": "South Korea",
+          "country_b": "North Korea"
+        },
+        {
+          "country_a": "Iran",
+          "country_b": "Iraq"
+        }
+      ]
+    },
+    {
+      "slug": "monarchies",
+      "title": "Kingdoms vs. Republics",
+      "blurb": "Every pair is one monarchy against one republic.",
+      "target_pairs": 10,
+      "pairing": "proximity",
+      "side_a": [
+        "United Kingdom",
+        "Spain",
+        "Netherlands",
+        "Belgium",
+        "Denmark",
+        "Sweden",
+        "Norway",
+        "Japan",
+        "Thailand",
+        "Cambodia",
+        "Morocco",
+        "Saudi Arabia",
+        "Jordan",
+        "Eswatini",
+        "Bhutan",
+        "Malaysia",
+        "Tonga",
+        "Brunei",
+        "Lesotho",
+        "Qatar",
+        "Oman",
+        "Kuwait",
+        "Bahrain",
+        "Luxembourg",
+        "Monaco",
+        "Liechtenstein"
+      ],
+      "side_b": [
+        "United States",
+        "France",
+        "Germany",
+        "Italy",
+        "Poland",
+        "India",
+        "Brazil",
+        "Mexico",
+        "Egypt",
+        "Türkiye",
+        "Argentina",
+        "Indonesia",
+        "Philippines",
+        "Vietnam",
+        "Kenya",
+        "Nigeria",
+        "Chile",
+        "Peru",
+        "Colombia",
+        "Finland"
+      ]
+    },
+    {
+      "slug": "landlocked",
+      "title": "Landlocked vs. Coastal",
+      "blurb": "Every pair is one landlocked country against one coastal country.",
+      "target_pairs": 10,
+      "pairing": "proximity",
+      "side_a": [
+        "Afghanistan",
+        "Armenia",
+        "Belarus",
+        "Bhutan",
+        "Bolivia",
+        "Botswana",
+        "Burkina Faso",
+        "Burundi",
+        "Central African Republic",
+        "Chad",
+        "Czechia",
+        "Eswatini",
+        "Ethiopia",
+        "Hungary",
+        "Kazakhstan",
+        "Kosovo",
+        "Kyrgyzstan",
+        "Laos",
+        "Lesotho",
+        "Luxembourg",
+        "Malawi",
+        "Mali",
+        "Moldova",
+        "Mongolia",
+        "Nepal",
+        "Niger",
+        "North Macedonia (Greece)",
+        "Paraguay",
+        "Rwanda",
+        "Serbia",
+        "Slovakia",
+        "South Sudan",
+        "Switzerland",
+        "Tajikistan",
+        "Uganda",
+        "Uzbekistan",
+        "Zambia",
+        "Zimbabwe",
+        "Austria",
+        "Andorra",
+        "Liechtenstein",
+        "San Marino",
+        "Vatican City"
+      ],
+      "side_b": [
+        "United States",
+        "United Kingdom",
+        "France",
+        "Germany",
+        "Italy",
+        "Spain",
+        "Portugal",
+        "Japan",
+        "Australia",
+        "Brazil",
+        "Argentina",
+        "Mexico",
+        "Egypt",
+        "India",
+        "China",
+        "Indonesia",
+        "Norway",
+        "Denmark",
+        "Greece",
+        "Türkiye"
+      ]
+    },
+    {
+      "slug": "islands",
+      "title": "Islands vs. Mainland",
+      "blurb": "Every pair is one island nation against one mainland country.",
+      "target_pairs": 10,
+      "pairing": "proximity",
+      "side_a": [
+        "Japan",
+        "United Kingdom",
+        "Ireland",
+        "Iceland",
+        "Cuba",
+        "Sri Lanka",
+        "Philippines",
+        "Indonesia",
+        "Madagascar",
+        "New Zealand",
+        "Taiwan",
+        "Cyprus",
+        "Malta",
+        "Jamaica",
+        "Haiti",
+        "Dominican Republic",
+        "Trinidad and Tobago",
+        "Mauritius",
+        "Seychelles",
+        "Fiji",
+        "Papua New Guinea",
+        "Singapore",
+        "Bahamas",
+        "Barbados"
+      ],
+      "side_b": [
+        "United States",
+        "France",
+        "Germany",
+        "Italy",
+        "Spain",
+        "Brazil",
+        "Argentina",
+        "Mexico",
+        "Egypt",
+        "India",
+        "China",
+        "Russia",
+        "Thailand",
+        "Vietnam",
+        "Kenya",
+        "Nigeria",
+        "Poland",
+        "Ukraine",
+        "Türkiye"
+      ]
+    },
+    {
+      "slug": "world",
+      "title": "The World",
+      "blurb": "Anywhere on Earth — twenty countries, drawn blind.",
+      "target_pairs": 10,
+      "pairing": "mixed"
+    }
+  ],
+  "schedule": {
+    "2026-12-14": "wwii",
+    "2026-12-15": "cold-war",
+    "2026-12-16": "neighbours",
+    "2026-12-17": "monarchies",
+    "2026-12-18": "landlocked",
+    "2026-12-19": "islands",
+    "2026-12-20": "world"
+  }
+}
