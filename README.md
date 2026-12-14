@@ -66,6 +66,15 @@ game-over overlay).
   one ranked attempt per visitor per day, practice thereafter, perfect
   runs ranked by completion time. Shares the free-play pair protocol
   (`next_pair`) and guess resolution; generation engines stay separate.
+- **Continent sets** — free play can be restricted to a continent pool
+  (World/Africa/Asia/Europe/North America/South America/Oceania) via the
+  hamburger button beside the streak pill; the picker lists each set as a
+  tile with its continent outline (`GET /api/game/sets` for counts,
+  outlines served from `frontend/public/continents/`). The pool filters
+  the difficulty-band draw and caps the session cooldown at pool_size//3;
+  set runs are tagged `set_slug` on scores/events but share the
+  leaderboards. Continents are assigned per country in `countries.json`
+  (`continent` field, carried forward by `build_countries.py`).
 - **Countries table** — seeded from `countries.json` on startup when empty
   (`app/seed.py`).
 - **Telemetry** (`app/models.py` `Event`, `app/routers/telemetry.py`) — an

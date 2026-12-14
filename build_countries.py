@@ -173,6 +173,18 @@ def main():
         if r.get("value") is not None
     }
 
+    # Continent assignments live in the existing countries.json and are
+    # carried forward (add new entries there when adding countries).
+    existing_continents = {}
+    countries_path = ROOT / "countries.json"
+    if countries_path.exists():
+        existing = json.loads(countries_path.read_text(encoding="utf-8"))
+        existing_continents = {
+            n: v.get("continent")
+            for n, v in existing.items()
+            if isinstance(v, dict) and v.get("continent")
+        }
+
     data = {}
     missing = []
     for code, name in ENTRIES:
@@ -201,10 +213,18 @@ def main():
         data[name] = {
             "population": int(pop),
             "flag_file_path": f"flags/{slug}.svg",
+            "continent": existing_continents.get(name),
         }
 
     if missing:
         raise SystemExit(f"Missing populations (not written): {missing}")
+
+    missing_continent = [n for n, v in data.items() if not v.get("continent")]
+    if missing_continent:
+        raise SystemExit(
+            "Missing continent assignments (add to countries.json first): "
+            f"{missing_continent}"
+        )
 
     out = {name: data[name] for name in sorted(data)}
     (ROOT / "countries.json").write_text(

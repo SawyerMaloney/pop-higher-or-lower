@@ -18,6 +18,15 @@ def count_countries(db: Session) -> int:
     return db.scalars(select(func.count()).select_from(Country)).one()
 
 
+def count_countries_by_continent(db: Session, continent: str) -> int:
+    stmt = (
+        select(func.count())
+        .select_from(Country)
+        .where(Country.continent == continent)
+    )
+    return db.scalars(stmt).one()
+
+
 def get_country(db: Session, country_id: int) -> Country | None:
     return db.scalars(select(Country).where(Country.id == country_id)).first()
 
@@ -31,7 +40,11 @@ def list_countries(db: Session) -> list[Country]:
 
 
 def add_country(
-    db: Session, name: str, population: int, flag_file_path: str
+    db: Session,
+    name: str,
+    population: int,
+    flag_file_path: str,
+    continent: str | None = None,
 ) -> Country:
     """Insert a country and flush. Raises IntegrityError if name is taken."""
     cleaned = name.strip()
@@ -43,7 +56,10 @@ def add_country(
         raise ValueError("flag_file_path must not be blank")
 
     country = Country(
-        name=cleaned, population=population, flag_file_path=flag_file_path.strip()
+        name=cleaned,
+        population=population,
+        flag_file_path=flag_file_path.strip(),
+        continent=continent.strip() if continent else None,
     )
     db.add(country)
     db.flush()
@@ -56,10 +72,12 @@ def get_random_countries(
     exclude_ids: set[int] | list[int] | tuple[int, ...] = (),
     *,
     population_range: tuple[int, int] | None = None,
+    continent: str | None = None,
 ) -> list[Country]:
     """Random countries, optionally excluding ids (e.g. current pair).
 
     `population_range` restricts to an inclusive [low, high] band.
+    `continent` restricts to one continent slug (None = all countries).
     """
     stmt = select(Country)
     if exclude_ids:
@@ -67,6 +85,8 @@ def get_random_countries(
     if population_range is not None:
         low, high = population_range
         stmt = stmt.where(Country.population >= low, Country.population <= high)
+    if continent is not None:
+        stmt = stmt.where(Country.continent == continent)
     stmt = stmt.order_by(func.random()).limit(limit)
     return list(db.scalars(stmt))
 
@@ -365,9 +385,11 @@ def get_score(db: Session, score_id: int) -> Score | None:
     return db.scalars(select(Score).where(Score.id == score_id)).first()
 
 
-def add_score_for_player(db: Session, player: Player, streak: int) -> Score:
+def add_score_for_player(
+    db: Session, player: Player, streak: int, set_slug: str | None = None
+) -> Score:
     """Append a score through the relationship (back_populates) and flush."""
-    score = Score(streak=streak)
+    score = Score(streak=streak, set_slug=set_slug)
     player.scores.append(score)
     db.flush()
     return score

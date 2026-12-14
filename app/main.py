@@ -14,7 +14,7 @@ from app.routers.game import router as game_router
 from app.routers.internal import router as internal_router
 from app.routers.scores import router as scores_router
 from app.routers.telemetry import router as telemetry_router
-from app.seed import seed_countries_if_empty
+from app.seed import backfill_continents, seed_countries_if_empty
 
 BASE_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = BASE_DIR.parent
@@ -27,6 +27,7 @@ async def lifespan(app: FastAPI):
     db = SessionLocal()
     try:
         seed_countries_if_empty(db)
+        backfill_continents(db)
     finally:
         db.close()
     yield
@@ -39,6 +40,13 @@ app.include_router(daily_router)
 app.include_router(telemetry_router)
 app.include_router(internal_router)
 app.mount("/flags", StaticFiles(directory=PROJECT_ROOT / "flags"), name="flags")
+CONTINENTS_DIR = PROJECT_ROOT / "frontend" / "public" / "continents"
+if CONTINENTS_DIR.is_dir():
+    app.mount(
+        "/continents",
+        StaticFiles(directory=CONTINENTS_DIR),
+        name="continents",
+    )
 DESIGN_MOCKS_DIR = PROJECT_ROOT / "design-mocks"
 if DESIGN_MOCKS_DIR.is_dir():
     app.mount(
@@ -47,7 +55,8 @@ if DESIGN_MOCKS_DIR.is_dir():
         name="design-assets",
     )
 # Production frontend build (frontend/dist) is served by the backend;
-# in development Vite serves it instead and proxies /api + /flags here.
+# in development Vite serves it instead and proxies /api + /flags +
+# /continents here.
 if (FRONTEND_DIST / "assets").is_dir():
     app.mount(
         "/assets",

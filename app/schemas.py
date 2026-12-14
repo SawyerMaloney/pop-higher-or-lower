@@ -36,6 +36,7 @@ class ScoreCreate(BaseModel):
     streak: int = Field(ge=0)
     session_id: SessionId | None = None
     visitor_id: VisitorId | None = None
+    set_slug: str | None = None
 
 
 class PlayerRead(BaseModel):
@@ -80,6 +81,7 @@ class GuessRequest(BaseModel):
     session_id: SessionId | None = None
     visitor_id: VisitorId | None = None
     streak_before: int = Field(default=0, ge=0)
+    set_slug: str | None = None
 
 
 class GuessResponse(BaseModel):
@@ -95,6 +97,12 @@ class GuessResponse(BaseModel):
 class StartResponse(BaseModel):
     session_id: str
     countries: list[CountryPublic]
+
+
+class SetRead(BaseModel):
+    slug: str
+    label: str
+    country_count: int
 
 
 class TelemetryCreate(BaseModel):

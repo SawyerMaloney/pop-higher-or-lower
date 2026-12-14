@@ -5,7 +5,8 @@ from sqlalchemy.orm import Session
 
 from app import services
 from app.db import get_db
-from app.schemas import GuessRequest, GuessResponse, StartResponse
+from app.sets import normalize_set_slug
+from app.schemas import GuessRequest, GuessResponse, SetRead, StartResponse
 
 router = APIRouter(prefix="/api/game", tags=["game"])
 
@@ -15,6 +16,7 @@ def start_game(
     session_id: str | None = Query(default=None, max_length=64),
     visitor_id: str | None = Query(default=None, max_length=64),
     source: Literal["initial", "play_again", "retry"] = Query(default="initial"),
+    set_slug: str | None = Query(default=None, max_length=32),
     db: Session = Depends(get_db),
 ):
     """Opening pair for a new game (populations not included).
@@ -22,12 +24,23 @@ def start_game(
     Logs a `game_started` event under the given (or a minted) session id.
     """
     try:
+        normalize_set_slug(set_slug)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    try:
         sid, countries = services.start_game_with_session(
-            db, session_id=session_id, visitor_id=visitor_id, source=source
+            db, session_id=session_id, visitor_id=visitor_id, source=source,
+            set_slug=set_slug,
         )
     except ValueError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     return StartResponse(session_id=sid, countries=countries)
+
+
+@router.get("/sets", response_model=list[SetRead])
+def list_sets(db: Session = Depends(get_db)):
+    """Playable continent sets (plus World) with country counts."""
+    return services.list_sets(db)
 
 
 @router.post("/guess", response_model=GuessResponse)
@@ -49,6 +62,7 @@ def make_guess(payload: GuessRequest, db: Session = Depends(get_db)):
             session_id=payload.session_id,
             visitor_id=payload.visitor_id,
             streak_before=payload.streak_before,
+            set_slug=payload.set_slug,
         )
     except LookupError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc

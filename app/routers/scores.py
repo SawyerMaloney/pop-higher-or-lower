@@ -17,6 +17,7 @@ def record_game_over(payload: ScoreCreate, db: Session = Depends(get_db)):
         return services.record_game_over(
             db, payload.player_name, payload.streak,
             session_id=payload.session_id, visitor_id=payload.visitor_id,
+            set_slug=payload.set_slug,
         )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc

@@ -33,9 +33,32 @@ def seed_countries_if_empty(db: Session) -> int:
                 name=name,
                 population=values["population"],
                 flag_file_path=values["flag_file_path"],
+                continent=values.get("continent"),
             )
         db.commit()
     except Exception:
         db.rollback()
         raise
     return len(data)
+
+
+def backfill_continents(db: Session) -> int:
+    """Fill/update country continents from countries.json (idempotent).
+
+    Covers databases seeded before the continent column existed. Like
+    the seeder, this startup entry point owns its transaction.
+    """
+    data = json.loads(COUNTRIES_JSON.read_text(encoding="utf-8"))
+    updated = 0
+    try:
+        for country in dao.list_countries(db):
+            want = data.get(country.name, {}).get("continent")
+            if want and country.continent != want:
+                country.continent = want
+                updated += 1
+        if updated:
+            db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    return updated

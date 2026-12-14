@@ -16,6 +16,7 @@ export type DailyGuessResponse = components["schemas"]["DailyGuessResponse"];
 export type DailyNameResponse = components["schemas"]["DailyNameResponse"];
 export type DailyLeaderboardEntry = components["schemas"]["DailyLeaderboardEntry"];
 export type DailyThemePublic = components["schemas"]["DailyThemePublic"];
+export type SetRead = components["schemas"]["SetRead"];
 
 async function parseJson<T>(resp: Response): Promise<T> {
   if (!resp.ok) {
@@ -28,11 +29,17 @@ export async function startGame(
   sessionId?: string,
   source: "initial" | "play_again" | "retry" = "initial",
   visitorId?: string,
+  setSlug?: string,
 ): Promise<StartResponse> {
   const params = new URLSearchParams({ source });
   if (sessionId) params.set("session_id", sessionId);
   if (visitorId) params.set("visitor_id", visitorId);
+  if (setSlug && setSlug !== "world") params.set("set_slug", setSlug);
   return parseJson<StartResponse>(await fetch(`/api/game/start?${params}`));
+}
+
+export async function getSets(): Promise<SetRead[]> {
+  return parseJson<SetRead[]>(await fetch("/api/game/sets"));
 }
 
 export async function makeGuess(request: GuessRequest): Promise<GuessResponse> {

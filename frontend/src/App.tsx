@@ -5,6 +5,7 @@ import {
   getDailyLeaderboard,
   getDailyStatus,
   getLeaderboard,
+  getSets,
   guessDaily,
   makeGuess,
   saveScore,
@@ -20,6 +21,7 @@ import type {
   GuessResponse,
   LeaderboardWindow,
   ScoreRead,
+  SetRead,
 } from "./api/client";
 
 // Daily mode is live by default; VITE_DAILY_ENABLED=false is the kill
@@ -80,6 +82,31 @@ const fmtDuration = (seconds: number) => {
 const HOW_TO_PLAY_KEY = "pop-higher-or-lower:how-to-play:v1";
 const DAILY_INFO_KEY = "pop-higher-or-lower:daily-info:v1";
 const VISITOR_ID_KEY = "pop-higher-or-lower:visitor_id";
+const SET_KEY = "pop-higher-or-lower:set";
+
+interface SetOption extends SetRead {
+  outline: string;
+}
+
+// Shown until /api/game/sets answers (and if it ever fails).
+const FALLBACK_SETS: SetOption[] = [
+  { slug: "world", label: "World", country_count: 207, outline: "/continents/world.svg" },
+  { slug: "africa", label: "Africa", country_count: 55, outline: "/continents/africa.svg" },
+  { slug: "asia", label: "Asia", country_count: 51, outline: "/continents/asia.svg" },
+  { slug: "europe", label: "Europe", country_count: 45, outline: "/continents/europe.svg" },
+  { slug: "north-america", label: "North America", country_count: 29, outline: "/continents/north-america.svg" },
+  { slug: "south-america", label: "South America", country_count: 12, outline: "/continents/south-america.svg" },
+  { slug: "oceania", label: "Oceania", country_count: 15, outline: "/continents/oceania.svg" },
+];
+
+function getStoredSet(): string {
+  try {
+    const v = localStorage.getItem(SET_KEY);
+    return v && FALLBACK_SETS.some((s) => s.slug === v) ? v : "world";
+  } catch {
+    return "world";
+  }
+}
 
 function getOrCreateVisitorId(): string {
   try {
@@ -135,6 +162,10 @@ export default function App() {
   const [dailyRank, setDailyRank] = useState<number | null>(null);
   const [dailyPct, setDailyPct] = useState<number | null>(null);
   const [showDailyInfo, setShowDailyInfo] = useState(false);
+  const [setsList, setSetsList] = useState<SetOption[]>(FALLBACK_SETS);
+  const [activeSet, setActiveSet] = useState<string>(() => getStoredSet());
+  const activeSetRef = useRef<string>(getStoredSet());
+  const [showSets, setShowSets] = useState(false);
   const [dailyBoard, setDailyBoard] = useState<DailyLeaderboardEntry[]>([]);
   const [dailyBoardError, setDailyBoardError] = useState<string | null>(null);
   const sessionIdRef = useRef<string>(crypto.randomUUID());
@@ -222,7 +253,12 @@ export default function App() {
         } else {
           dailyAttemptRef.current = null;
           setDailyAttempt(null);
-          const { countries } = await startGame(sessionIdRef.current, source, visitorId);
+          const { countries } = await startGame(
+            sessionIdRef.current,
+            source,
+            visitorId,
+            activeSetRef.current,
+          );
           setSlots(countries.map(freshSlot));
         }
       } catch (err) {
@@ -269,6 +305,53 @@ export default function App() {
     },
     [loadSession],
   );
+
+  const selectSet = useCallback(
+    (slug: string) => {
+      setShowSets(false);
+      const changed = slug !== activeSetRef.current;
+      activeSetRef.current = slug;
+      setActiveSet(slug);
+      try {
+        localStorage.setItem(SET_KEY, slug);
+      } catch {
+        // storage unavailable; set simply lasts this session
+      }
+      if (modeRef.current === "daily" || changed) {
+        modeRef.current = "free";
+        setMode("free");
+        void loadSession("play_again", "free");
+      }
+    },
+    [loadSession],
+  );
+
+  useEffect(() => {
+    if (!showSets) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setShowSets(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [showSets]);
+
+  useEffect(() => {
+    let cancelled = false;
+    getSets()
+      .then((sets) => {
+        if (!cancelled && sets.length) {
+          setSetsList(
+            sets.map((s) => ({ ...s, outline: `/continents/${s.slug}.svg` })),
+          );
+        }
+      })
+      .catch(() => {
+        // Fallback list stays in place.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const loadDailyBoard = useCallback(async () => {
     try {
@@ -377,6 +460,7 @@ export default function App() {
           session_id: sessionIdRef.current,
           visitor_id: visitorId,
           streak_before: score,
+          set_slug: activeSetRef.current,
         });
       }
     } catch (err) {
@@ -445,6 +529,9 @@ export default function App() {
         streak: score,
         session_id: sessionIdRef.current,
         visitor_id: visitorId,
+        ...(activeSetRef.current !== "world"
+          ? { set_slug: activeSetRef.current }
+          : {}),
       });
       setSaveMessage("Saved ✓");
       void loadLeaderboard();
@@ -501,8 +588,28 @@ export default function App() {
               ? `${score}/${dailyAttempt?.totalPairs ?? dailyTheme?.pair_count ?? "?"}${
                   dailyAttempt && !dailyAttempt.ranked ? " · Practice" : ""
                 }`
-              : `Streak ${score}`}
+              : `Streak ${score}${
+                  activeSet !== "world"
+                    ? ` · ${setsList.find((s) => s.slug === activeSet)?.label ?? activeSet}`
+                    : ""
+                }`}
           </div>
+          <button
+            type="button"
+            className="menu-button"
+            aria-label="Choose a set"
+            onClick={() => setShowSets(true)}
+          >
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+              <path
+                d="M4 7h16M4 12h16M4 17h16"
+                stroke="currentColor"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                fill="none"
+              />
+            </svg>
+          </button>
         </div>
       </header>
 
@@ -588,6 +695,43 @@ export default function App() {
             </p>
             <button type="button" className="play-again" autoFocus onClick={closeHowToPlay}>
               Start playing
+            </button>
+          </section>
+        </div>
+      )}
+
+      {showSets && (
+        <div
+          className="overlay"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowSets(false);
+          }}
+        >
+          <section
+            className="sheet sets-sheet"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="sets-title"
+          >
+            <h2 id="sets-title">Choose a set</h2>
+            <p className="final-score">Pairs drawn only from the countries in the set.</p>
+            <div className="sets-grid">
+              {setsList.map((s) => (
+                <button
+                  key={s.slug}
+                  type="button"
+                  className={s.slug === activeSet ? "set-tile active" : "set-tile"}
+                  aria-pressed={s.slug === activeSet}
+                  onClick={() => selectSet(s.slug)}
+                >
+                  <img src={s.outline} alt="" />
+                  <span className="set-name">{s.label}</span>
+                  <span className="set-count">{s.country_count} countries</span>
+                </button>
+              ))}
+            </div>
+            <button type="button" className="play-again" onClick={() => setShowSets(false)}>
+              Close
             </button>
           </section>
         </div>

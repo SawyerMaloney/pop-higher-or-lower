@@ -16,6 +16,7 @@ class Country(Base):
     name: Mapped[str] = mapped_column(String(120), nullable=False, unique=True, index=True)
     population: Mapped[int] = mapped_column(Integer, nullable=False)
     flag_file_path: Mapped[str] = mapped_column(String(255), nullable=False)
+    continent: Mapped[str | None] = mapped_column(String(32), nullable=True, index=True)
 
 
 class Player(Base):
@@ -42,6 +43,7 @@ class Score(Base):
         ForeignKey("players.id", ondelete="CASCADE"), nullable=False, index=True
     )
     streak: Mapped[int] = mapped_column(Integer, nullable=False)
+    set_slug: Mapped[str | None] = mapped_column(String(32), nullable=True, index=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, nullable=False, server_default=func.current_timestamp()
     )

@@ -86,6 +86,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/game/sets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Sets
+         * @description Playable continent sets (plus World) with country counts.
+         */
+        get: operations["list_sets_api_game_sets_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/game/guess": {
         parameters: {
             query?: never;
@@ -472,40 +492,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/daily/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Home */
-        get: operations["home_daily__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/daily": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Home */
-        get: operations["home_daily_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/": {
         parameters: {
             query?: never;
@@ -768,6 +754,8 @@ export interface components {
              * @default 0
              */
             streak_before: number;
+            /** Set Slug */
+            set_slug?: string | null;
         };
         /** GuessResponse */
         GuessResponse: {
@@ -820,6 +808,8 @@ export interface components {
             session_id?: string | null;
             /** Visitor Id */
             visitor_id?: string | null;
+            /** Set Slug */
+            set_slug?: string | null;
         };
         /** ScoreRead */
         ScoreRead: {
@@ -835,6 +825,15 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** SetRead */
+        SetRead: {
+            /** Slug */
+            slug: string;
+            /** Label */
+            label: string;
+            /** Country Count */
+            country_count: number;
         };
         /** StartResponse */
         StartResponse: {
@@ -983,6 +982,7 @@ export interface operations {
                 session_id?: string | null;
                 visitor_id?: string | null;
                 source?: "initial" | "play_again" | "retry";
+                set_slug?: string | null;
             };
             header?: never;
             path?: never;
@@ -1006,6 +1006,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_sets_api_game_sets_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetRead"][];
                 };
             };
         };
@@ -1643,46 +1663,6 @@ export interface operations {
         };
     };
     design_mocks_gallery_design_mocks_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-        };
-    };
-    home_daily__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-        };
-    };
-    home_daily_get: {
         parameters: {
             query?: never;
             header?: never;

@@ -1,830 +1,1037 @@
 {
   "Afghanistan": {
     "population": 42647492,
-    "flag_file_path": "flags/afghanistan.svg"
+    "flag_file_path": "flags/afghanistan.svg",
+    "continent": "asia"
   },
   "Albania": {
     "population": 2377128,
-    "flag_file_path": "flags/albania.svg"
+    "flag_file_path": "flags/albania.svg",
+    "continent": "europe"
   },
   "Algeria": {
     "population": 46814308,
-    "flag_file_path": "flags/algeria.svg"
+    "flag_file_path": "flags/algeria.svg",
+    "continent": "africa"
   },
   "Andorra": {
     "population": 81938,
-    "flag_file_path": "flags/andorra.svg"
+    "flag_file_path": "flags/andorra.svg",
+    "continent": "europe"
   },
   "Angola": {
     "population": 37885849,
-    "flag_file_path": "flags/angola.svg"
+    "flag_file_path": "flags/angola.svg",
+    "continent": "africa"
   },
   "Antigua and Barbuda": {
     "population": 93772,
-    "flag_file_path": "flags/antigua-and-barbuda.svg"
+    "flag_file_path": "flags/antigua-and-barbuda.svg",
+    "continent": "north-america"
   },
   "Argentina": {
     "population": 45696159,
-    "flag_file_path": "flags/argentina.svg"
+    "flag_file_path": "flags/argentina.svg",
+    "continent": "south-america"
   },
   "Armenia": {
     "population": 3033500,
-    "flag_file_path": "flags/armenia.svg"
+    "flag_file_path": "flags/armenia.svg",
+    "continent": "asia"
   },
   "Aruba": {
     "population": 107995,
-    "flag_file_path": "flags/aruba.svg"
+    "flag_file_path": "flags/aruba.svg",
+    "continent": "north-america"
   },
   "Australia": {
     "population": 27194286,
-    "flag_file_path": "flags/australia.svg"
+    "flag_file_path": "flags/australia.svg",
+    "continent": "oceania"
   },
   "Austria": {
     "population": 9177982,
-    "flag_file_path": "flags/austria.svg"
+    "flag_file_path": "flags/austria.svg",
+    "continent": "europe"
   },
   "Azerbaijan": {
     "population": 10202830,
-    "flag_file_path": "flags/azerbaijan.svg"
+    "flag_file_path": "flags/azerbaijan.svg",
+    "continent": "asia"
   },
   "Bahamas": {
     "population": 401283,
-    "flag_file_path": "flags/bahamas.svg"
+    "flag_file_path": "flags/bahamas.svg",
+    "continent": "north-america"
   },
   "Bahrain": {
     "population": 1588670,
-    "flag_file_path": "flags/bahrain.svg"
+    "flag_file_path": "flags/bahrain.svg",
+    "continent": "asia"
   },
   "Bangladesh": {
     "population": 173562364,
-    "flag_file_path": "flags/bangladesh.svg"
+    "flag_file_path": "flags/bangladesh.svg",
+    "continent": "asia"
   },
   "Barbados": {
     "population": 282467,
-    "flag_file_path": "flags/barbados.svg"
+    "flag_file_path": "flags/barbados.svg",
+    "continent": "north-america"
   },
   "Belarus": {
     "population": 9132629,
-    "flag_file_path": "flags/belarus.svg"
+    "flag_file_path": "flags/belarus.svg",
+    "continent": "europe"
   },
   "Belgium": {
     "population": 11858610,
-    "flag_file_path": "flags/belgium.svg"
+    "flag_file_path": "flags/belgium.svg",
+    "continent": "europe"
   },
   "Belize": {
     "population": 417072,
-    "flag_file_path": "flags/belize.svg"
+    "flag_file_path": "flags/belize.svg",
+    "continent": "north-america"
   },
   "Benin": {
     "population": 14462724,
-    "flag_file_path": "flags/benin.svg"
+    "flag_file_path": "flags/benin.svg",
+    "continent": "africa"
   },
   "Bhutan": {
     "population": 791524,
-    "flag_file_path": "flags/bhutan.svg"
+    "flag_file_path": "flags/bhutan.svg",
+    "continent": "asia"
   },
   "Bolivia": {
     "population": 12413315,
-    "flag_file_path": "flags/bolivia.svg"
+    "flag_file_path": "flags/bolivia.svg",
+    "continent": "south-america"
   },
   "Bonaire": {
     "population": 25133,
-    "flag_file_path": "flags/bonaire.svg"
+    "flag_file_path": "flags/bonaire.svg",
+    "continent": "north-america"
   },
   "Bosnia and Herzegovina": {
     "population": 3164253,
-    "flag_file_path": "flags/bosnia-and-herzegovina.svg"
+    "flag_file_path": "flags/bosnia-and-herzegovina.svg",
+    "continent": "europe"
   },
   "Botswana": {
     "population": 2521139,
-    "flag_file_path": "flags/botswana.svg"
+    "flag_file_path": "flags/botswana.svg",
+    "continent": "africa"
   },
   "Brazil": {
     "population": 211998573,
-    "flag_file_path": "flags/brazil.svg"
+    "flag_file_path": "flags/brazil.svg",
+    "continent": "south-america"
   },
   "Brunei": {
     "population": 462721,
-    "flag_file_path": "flags/brunei.svg"
+    "flag_file_path": "flags/brunei.svg",
+    "continent": "asia"
   },
   "Bulgaria": {
     "population": 6441421,
-    "flag_file_path": "flags/bulgaria.svg"
+    "flag_file_path": "flags/bulgaria.svg",
+    "continent": "europe"
   },
   "Burkina Faso": {
     "population": 23548781,
-    "flag_file_path": "flags/burkina-faso.svg"
+    "flag_file_path": "flags/burkina-faso.svg",
+    "continent": "africa"
   },
   "Burundi": {
     "population": 14047786,
-    "flag_file_path": "flags/burundi.svg"
+    "flag_file_path": "flags/burundi.svg",
+    "continent": "africa"
   },
   "Cabo Verde": {
     "population": 524877,
-    "flag_file_path": "flags/cabo-verde.svg"
+    "flag_file_path": "flags/cabo-verde.svg",
+    "continent": "africa"
   },
   "Cambodia": {
     "population": 17638801,
-    "flag_file_path": "flags/cambodia.svg"
+    "flag_file_path": "flags/cambodia.svg",
+    "continent": "asia"
   },
   "Cameroon": {
     "population": 29123744,
-    "flag_file_path": "flags/cameroon.svg"
+    "flag_file_path": "flags/cameroon.svg",
+    "continent": "africa"
   },
   "Canada": {
     "population": 41262329,
-    "flag_file_path": "flags/canada.svg"
+    "flag_file_path": "flags/canada.svg",
+    "continent": "north-america"
   },
   "Central African Republic": {
     "population": 5330690,
-    "flag_file_path": "flags/central-african-republic.svg"
+    "flag_file_path": "flags/central-african-republic.svg",
+    "continent": "africa"
   },
   "Chad": {
     "population": 20299123,
-    "flag_file_path": "flags/chad.svg"
+    "flag_file_path": "flags/chad.svg",
+    "continent": "africa"
   },
   "Chile": {
     "population": 19764771,
-    "flag_file_path": "flags/chile.svg"
+    "flag_file_path": "flags/chile.svg",
+    "continent": "south-america"
   },
   "China": {
     "population": 1408975000,
-    "flag_file_path": "flags/china.svg"
+    "flag_file_path": "flags/china.svg",
+    "continent": "asia"
   },
   "Colombia": {
     "population": 52886363,
-    "flag_file_path": "flags/colombia.svg"
+    "flag_file_path": "flags/colombia.svg",
+    "continent": "south-america"
   },
   "Comoros": {
     "population": 866628,
-    "flag_file_path": "flags/comoros.svg"
+    "flag_file_path": "flags/comoros.svg",
+    "continent": "africa"
   },
   "Congo": {
     "population": 6332961,
-    "flag_file_path": "flags/congo.svg"
+    "flag_file_path": "flags/congo.svg",
+    "continent": "africa"
   },
   "Costa Rica": {
     "population": 5129910,
-    "flag_file_path": "flags/costa-rica.svg"
+    "flag_file_path": "flags/costa-rica.svg",
+    "continent": "north-america"
   },
   "Croatia": {
     "population": 3866200,
-    "flag_file_path": "flags/croatia.svg"
+    "flag_file_path": "flags/croatia.svg",
+    "continent": "europe"
   },
   "Cuba": {
     "population": 10979783,
-    "flag_file_path": "flags/cuba.svg"
+    "flag_file_path": "flags/cuba.svg",
+    "continent": "north-america"
   },
   "Curaçao": {
     "population": 155967,
-    "flag_file_path": "flags/curacao.svg"
+    "flag_file_path": "flags/curacao.svg",
+    "continent": "north-america"
   },
   "Cyprus": {
     "population": 1358282,
-    "flag_file_path": "flags/cyprus.svg"
+    "flag_file_path": "flags/cyprus.svg",
+    "continent": "asia"
   },
   "Czechia": {
     "population": 10905028,
-    "flag_file_path": "flags/czechia.svg"
+    "flag_file_path": "flags/czechia.svg",
+    "continent": "europe"
   },
   "Côte d'Ivoire": {
     "population": 31934230,
-    "flag_file_path": "flags/cote-d-ivoire.svg"
+    "flag_file_path": "flags/cote-d-ivoire.svg",
+    "continent": "africa"
   },
   "DR Congo": {
     "population": 109276265,
-    "flag_file_path": "flags/dr-congo.svg"
+    "flag_file_path": "flags/dr-congo.svg",
+    "continent": "africa"
   },
   "Denmark": {
     "population": 5976992,
-    "flag_file_path": "flags/denmark.svg"
+    "flag_file_path": "flags/denmark.svg",
+    "continent": "europe"
   },
   "Djibouti": {
     "population": 1168722,
-    "flag_file_path": "flags/djibouti.svg"
+    "flag_file_path": "flags/djibouti.svg",
+    "continent": "africa"
   },
   "Dominica": {
     "population": 66205,
-    "flag_file_path": "flags/dominica.svg"
+    "flag_file_path": "flags/dominica.svg",
+    "continent": "north-america"
   },
   "Dominican Republic": {
     "population": 11427557,
-    "flag_file_path": "flags/dominican-republic.svg"
+    "flag_file_path": "flags/dominican-republic.svg",
+    "continent": "north-america"
   },
   "Ecuador": {
     "population": 18135478,
-    "flag_file_path": "flags/ecuador.svg"
+    "flag_file_path": "flags/ecuador.svg",
+    "continent": "south-america"
   },
   "Egypt": {
     "population": 116538258,
-    "flag_file_path": "flags/egypt.svg"
+    "flag_file_path": "flags/egypt.svg",
+    "continent": "africa"
   },
   "El Salvador": {
     "population": 6338193,
-    "flag_file_path": "flags/el-salvador.svg"
+    "flag_file_path": "flags/el-salvador.svg",
+    "continent": "north-america"
   },
   "Equatorial Guinea": {
     "population": 1892516,
-    "flag_file_path": "flags/equatorial-guinea.svg"
+    "flag_file_path": "flags/equatorial-guinea.svg",
+    "continent": "africa"
   },
   "Eritrea": {
     "population": 3535603,
-    "flag_file_path": "flags/eritrea.svg"
+    "flag_file_path": "flags/eritrea.svg",
+    "continent": "africa"
   },
   "Estonia": {
     "population": 1372341,
-    "flag_file_path": "flags/estonia.svg"
+    "flag_file_path": "flags/estonia.svg",
+    "continent": "europe"
   },
   "Eswatini": {
     "population": 1242822,
-    "flag_file_path": "flags/eswatini.svg"
+    "flag_file_path": "flags/eswatini.svg",
+    "continent": "africa"
   },
   "Ethiopia": {
     "population": 132059767,
-    "flag_file_path": "flags/ethiopia.svg"
+    "flag_file_path": "flags/ethiopia.svg",
+    "continent": "africa"
   },
   "Fiji": {
     "population": 928784,
-    "flag_file_path": "flags/fiji.svg"
+    "flag_file_path": "flags/fiji.svg",
+    "continent": "oceania"
   },
   "Finland": {
     "population": 5619911,
-    "flag_file_path": "flags/finland.svg"
+    "flag_file_path": "flags/finland.svg",
+    "continent": "europe"
   },
   "France": {
     "population": 68551653,
-    "flag_file_path": "flags/france.svg"
+    "flag_file_path": "flags/france.svg",
+    "continent": "europe"
   },
   "Gabon": {
     "population": 2538952,
-    "flag_file_path": "flags/gabon.svg"
+    "flag_file_path": "flags/gabon.svg",
+    "continent": "africa"
   },
   "Gambia": {
     "population": 2759988,
-    "flag_file_path": "flags/gambia.svg"
+    "flag_file_path": "flags/gambia.svg",
+    "continent": "africa"
   },
   "Georgia": {
     "population": 3812518,
-    "flag_file_path": "flags/georgia.svg"
+    "flag_file_path": "flags/georgia.svg",
+    "continent": "asia"
   },
   "Germany": {
     "population": 83516593,
-    "flag_file_path": "flags/germany.svg"
+    "flag_file_path": "flags/germany.svg",
+    "continent": "europe"
   },
   "Ghana": {
     "population": 34427414,
-    "flag_file_path": "flags/ghana.svg"
+    "flag_file_path": "flags/ghana.svg",
+    "continent": "africa"
   },
   "Greece": {
     "population": 10405134,
-    "flag_file_path": "flags/greece.svg"
+    "flag_file_path": "flags/greece.svg",
+    "continent": "europe"
   },
   "Greenland": {
     "population": 56836,
-    "flag_file_path": "flags/greenland.svg"
+    "flag_file_path": "flags/greenland.svg",
+    "continent": "north-america"
   },
   "Grenada": {
     "population": 117207,
-    "flag_file_path": "flags/grenada.svg"
+    "flag_file_path": "flags/grenada.svg",
+    "continent": "north-america"
   },
   "Guam": {
     "population": 167777,
-    "flag_file_path": "flags/guam.svg"
+    "flag_file_path": "flags/guam.svg",
+    "continent": "oceania"
   },
   "Guatemala": {
     "population": 18406359,
-    "flag_file_path": "flags/guatemala.svg"
+    "flag_file_path": "flags/guatemala.svg",
+    "continent": "north-america"
   },
   "Guinea": {
     "population": 14754785,
-    "flag_file_path": "flags/guinea.svg"
+    "flag_file_path": "flags/guinea.svg",
+    "continent": "africa"
   },
   "Guinea-Bissau": {
     "population": 2201352,
-    "flag_file_path": "flags/guinea-bissau.svg"
+    "flag_file_path": "flags/guinea-bissau.svg",
+    "continent": "africa"
   },
   "Guyana": {
     "population": 831087,
-    "flag_file_path": "flags/guyana.svg"
+    "flag_file_path": "flags/guyana.svg",
+    "continent": "south-america"
   },
   "Haiti": {
     "population": 11772557,
-    "flag_file_path": "flags/haiti.svg"
+    "flag_file_path": "flags/haiti.svg",
+    "continent": "north-america"
   },
   "Honduras": {
     "population": 10825703,
-    "flag_file_path": "flags/honduras.svg"
+    "flag_file_path": "flags/honduras.svg",
+    "continent": "north-america"
   },
   "Hong Kong": {
     "population": 7524100,
-    "flag_file_path": "flags/hong-kong.svg"
+    "flag_file_path": "flags/hong-kong.svg",
+    "continent": "asia"
   },
   "Hungary": {
     "population": 9562065,
-    "flag_file_path": "flags/hungary.svg"
+    "flag_file_path": "flags/hungary.svg",
+    "continent": "europe"
   },
   "Iceland": {
     "population": 386506,
-    "flag_file_path": "flags/iceland.svg"
+    "flag_file_path": "flags/iceland.svg",
+    "continent": "europe"
   },
   "India": {
     "population": 1450935791,
-    "flag_file_path": "flags/india.svg"
+    "flag_file_path": "flags/india.svg",
+    "continent": "asia"
   },
   "Indonesia": {
     "population": 283487931,
-    "flag_file_path": "flags/indonesia.svg"
+    "flag_file_path": "flags/indonesia.svg",
+    "continent": "asia"
   },
   "Iran": {
     "population": 91567738,
-    "flag_file_path": "flags/iran.svg"
+    "flag_file_path": "flags/iran.svg",
+    "continent": "asia"
   },
   "Iraq": {
     "population": 46042015,
-    "flag_file_path": "flags/iraq.svg"
+    "flag_file_path": "flags/iraq.svg",
+    "continent": "asia"
   },
   "Ireland": {
     "population": 5395790,
-    "flag_file_path": "flags/ireland.svg"
+    "flag_file_path": "flags/ireland.svg",
+    "continent": "europe"
   },
   "Israel": {
     "population": 10002200,
-    "flag_file_path": "flags/israel.svg"
+    "flag_file_path": "flags/israel.svg",
+    "continent": "asia"
   },
   "Italy": {
     "population": 58952704,
-    "flag_file_path": "flags/italy.svg"
+    "flag_file_path": "flags/italy.svg",
+    "continent": "europe"
   },
   "Jamaica": {
     "population": 2839175,
-    "flag_file_path": "flags/jamaica.svg"
+    "flag_file_path": "flags/jamaica.svg",
+    "continent": "north-america"
   },
   "Japan": {
     "population": 123975371,
-    "flag_file_path": "flags/japan.svg"
+    "flag_file_path": "flags/japan.svg",
+    "continent": "asia"
   },
   "Jordan": {
     "population": 11552876,
-    "flag_file_path": "flags/jordan.svg"
+    "flag_file_path": "flags/jordan.svg",
+    "continent": "asia"
   },
   "Kazakhstan": {
     "population": 20592571,
-    "flag_file_path": "flags/kazakhstan.svg"
+    "flag_file_path": "flags/kazakhstan.svg",
+    "continent": "asia"
   },
   "Kenya": {
     "population": 56432944,
-    "flag_file_path": "flags/kenya.svg"
+    "flag_file_path": "flags/kenya.svg",
+    "continent": "africa"
   },
   "Kiribati": {
     "population": 134518,
-    "flag_file_path": "flags/kiribati.svg"
+    "flag_file_path": "flags/kiribati.svg",
+    "continent": "oceania"
   },
   "Kosovo": {
     "population": 1594353,
-    "flag_file_path": "flags/kosovo.svg"
+    "flag_file_path": "flags/kosovo.svg",
+    "continent": "europe"
   },
   "Kuwait": {
     "population": 4897263,
-    "flag_file_path": "flags/kuwait.svg"
+    "flag_file_path": "flags/kuwait.svg",
+    "continent": "asia"
   },
   "Kyrgyzstan": {
     "population": 7221868,
-    "flag_file_path": "flags/kyrgyzstan.svg"
+    "flag_file_path": "flags/kyrgyzstan.svg",
+    "continent": "asia"
   },
   "Laos": {
     "population": 7769819,
-    "flag_file_path": "flags/laos.svg"
+    "flag_file_path": "flags/laos.svg",
+    "continent": "asia"
   },
   "Latvia": {
     "population": 1866124,
-    "flag_file_path": "flags/latvia.svg"
+    "flag_file_path": "flags/latvia.svg",
+    "continent": "europe"
   },
   "Lebanon": {
     "population": 5805962,
-    "flag_file_path": "flags/lebanon.svg"
+    "flag_file_path": "flags/lebanon.svg",
+    "continent": "asia"
   },
   "Lesotho": {
     "population": 2337423,
-    "flag_file_path": "flags/lesotho.svg"
+    "flag_file_path": "flags/lesotho.svg",
+    "continent": "africa"
   },
   "Liberia": {
     "population": 5612817,
-    "flag_file_path": "flags/liberia.svg"
+    "flag_file_path": "flags/liberia.svg",
+    "continent": "africa"
   },
   "Libya": {
     "population": 7381023,
-    "flag_file_path": "flags/libya.svg"
+    "flag_file_path": "flags/libya.svg",
+    "continent": "africa"
   },
   "Liechtenstein": {
     "population": 40450,
-    "flag_file_path": "flags/liechtenstein.svg"
+    "flag_file_path": "flags/liechtenstein.svg",
+    "continent": "europe"
   },
   "Lithuania": {
     "population": 2888278,
-    "flag_file_path": "flags/lithuania.svg"
+    "flag_file_path": "flags/lithuania.svg",
+    "continent": "europe"
   },
   "Luxembourg": {
     "population": 677012,
-    "flag_file_path": "flags/luxembourg.svg"
+    "flag_file_path": "flags/luxembourg.svg",
+    "continent": "europe"
   },
   "Macau": {
     "population": 687000,
-    "flag_file_path": "flags/macau.svg"
+    "flag_file_path": "flags/macau.svg",
+    "continent": "asia"
   },
   "Madagascar": {
     "population": 31964956,
-    "flag_file_path": "flags/madagascar.svg"
+    "flag_file_path": "flags/madagascar.svg",
+    "continent": "africa"
   },
   "Malawi": {
     "population": 21655286,
-    "flag_file_path": "flags/malawi.svg"
+    "flag_file_path": "flags/malawi.svg",
+    "continent": "africa"
   },
   "Malaysia": {
     "population": 35557673,
-    "flag_file_path": "flags/malaysia.svg"
+    "flag_file_path": "flags/malaysia.svg",
+    "continent": "asia"
   },
   "Maldives": {
     "population": 527799,
-    "flag_file_path": "flags/maldives.svg"
+    "flag_file_path": "flags/maldives.svg",
+    "continent": "asia"
   },
   "Mali": {
     "population": 24478595,
-    "flag_file_path": "flags/mali.svg"
+    "flag_file_path": "flags/mali.svg",
+    "continent": "africa"
   },
   "Malta": {
     "population": 568847,
-    "flag_file_path": "flags/malta.svg"
+    "flag_file_path": "flags/malta.svg",
+    "continent": "europe"
   },
   "Marshall Islands": {
     "population": 37548,
-    "flag_file_path": "flags/marshall-islands.svg"
+    "flag_file_path": "flags/marshall-islands.svg",
+    "continent": "oceania"
   },
   "Mauritania": {
     "population": 5169395,
-    "flag_file_path": "flags/mauritania.svg"
+    "flag_file_path": "flags/mauritania.svg",
+    "continent": "africa"
   },
   "Mauritius": {
     "population": 1245779,
-    "flag_file_path": "flags/mauritius.svg"
+    "flag_file_path": "flags/mauritius.svg",
+    "continent": "africa"
   },
   "Mexico": {
     "population": 130861007,
-    "flag_file_path": "flags/mexico.svg"
+    "flag_file_path": "flags/mexico.svg",
+    "continent": "north-america"
   },
   "Micronesia": {
     "population": 113160,
-    "flag_file_path": "flags/micronesia.svg"
+    "flag_file_path": "flags/micronesia.svg",
+    "continent": "oceania"
   },
   "Moldova": {
     "population": 2402306,
-    "flag_file_path": "flags/moldova.svg"
+    "flag_file_path": "flags/moldova.svg",
+    "continent": "europe"
   },
   "Monaco": {
     "population": 38631,
-    "flag_file_path": "flags/monaco.svg"
+    "flag_file_path": "flags/monaco.svg",
+    "continent": "europe"
   },
   "Mongolia": {
     "population": 3524788,
-    "flag_file_path": "flags/mongolia.svg"
+    "flag_file_path": "flags/mongolia.svg",
+    "continent": "asia"
   },
   "Montenegro": {
     "population": 623525,
-    "flag_file_path": "flags/montenegro.svg"
+    "flag_file_path": "flags/montenegro.svg",
+    "continent": "europe"
   },
   "Morocco": {
     "population": 38081173,
-    "flag_file_path": "flags/morocco.svg"
+    "flag_file_path": "flags/morocco.svg",
+    "continent": "africa"
   },
   "Mozambique": {
     "population": 34631766,
-    "flag_file_path": "flags/mozambique.svg"
+    "flag_file_path": "flags/mozambique.svg",
+    "continent": "africa"
   },
   "Myanmar": {
     "population": 54500091,
-    "flag_file_path": "flags/myanmar.svg"
+    "flag_file_path": "flags/myanmar.svg",
+    "continent": "asia"
   },
   "Namibia": {
     "population": 3030131,
-    "flag_file_path": "flags/namibia.svg"
+    "flag_file_path": "flags/namibia.svg",
+    "continent": "africa"
   },
   "Nauru": {
     "population": 11947,
-    "flag_file_path": "flags/nauru.svg"
+    "flag_file_path": "flags/nauru.svg",
+    "continent": "oceania"
   },
   "Nepal": {
     "population": 29651054,
-    "flag_file_path": "flags/nepal.svg"
+    "flag_file_path": "flags/nepal.svg",
+    "continent": "asia"
   },
   "Netherlands": {
     "population": 17993485,
-    "flag_file_path": "flags/netherlands.svg"
+    "flag_file_path": "flags/netherlands.svg",
+    "continent": "europe"
   },
   "New Zealand": {
     "population": 5290000,
-    "flag_file_path": "flags/new-zealand.svg"
+    "flag_file_path": "flags/new-zealand.svg",
+    "continent": "oceania"
   },
   "Nicaragua": {
     "population": 6916140,
-    "flag_file_path": "flags/nicaragua.svg"
+    "flag_file_path": "flags/nicaragua.svg",
+    "continent": "north-america"
   },
   "Niger": {
     "population": 27032412,
-    "flag_file_path": "flags/niger.svg"
+    "flag_file_path": "flags/niger.svg",
+    "continent": "africa"
   },
   "Nigeria": {
     "population": 232679478,
-    "flag_file_path": "flags/nigeria.svg"
+    "flag_file_path": "flags/nigeria.svg",
+    "continent": "africa"
   },
   "North Korea": {
     "population": 26498823,
-    "flag_file_path": "flags/north-korea.svg"
+    "flag_file_path": "flags/north-korea.svg",
+    "continent": "asia"
   },
   "North Macedonia (Greece)": {
     "population": 1824359,
-    "flag_file_path": "flags/north-macedonia-greece.svg"
+    "flag_file_path": "flags/north-macedonia-greece.svg",
+    "continent": "europe"
   },
   "Norway": {
     "population": 5572279,
-    "flag_file_path": "flags/norway.svg"
+    "flag_file_path": "flags/norway.svg",
+    "continent": "europe"
   },
   "Oman": {
     "population": 5281538,
-    "flag_file_path": "flags/oman.svg"
+    "flag_file_path": "flags/oman.svg",
+    "continent": "asia"
   },
   "Pakistan": {
     "population": 251269164,
-    "flag_file_path": "flags/pakistan.svg"
+    "flag_file_path": "flags/pakistan.svg",
+    "continent": "asia"
   },
   "Palau": {
     "population": 17695,
-    "flag_file_path": "flags/palau.svg"
+    "flag_file_path": "flags/palau.svg",
+    "continent": "oceania"
   },
   "Palestine": {
     "population": 5289152,
-    "flag_file_path": "flags/palestine.svg"
+    "flag_file_path": "flags/palestine.svg",
+    "continent": "asia"
   },
   "Panama": {
     "population": 4515577,
-    "flag_file_path": "flags/panama.svg"
+    "flag_file_path": "flags/panama.svg",
+    "continent": "north-america"
   },
   "Papua New Guinea": {
     "population": 10576502,
-    "flag_file_path": "flags/papua-new-guinea.svg"
+    "flag_file_path": "flags/papua-new-guinea.svg",
+    "continent": "oceania"
   },
   "Paraguay": {
     "population": 6929153,
-    "flag_file_path": "flags/paraguay.svg"
+    "flag_file_path": "flags/paraguay.svg",
+    "continent": "south-america"
   },
   "Peru": {
     "population": 34217848,
-    "flag_file_path": "flags/peru.svg"
+    "flag_file_path": "flags/peru.svg",
+    "continent": "south-america"
   },
   "Philippines": {
     "population": 115843670,
-    "flag_file_path": "flags/philippines.svg"
+    "flag_file_path": "flags/philippines.svg",
+    "continent": "asia"
   },
   "Poland": {
     "population": 36559233,
-    "flag_file_path": "flags/poland.svg"
+    "flag_file_path": "flags/poland.svg",
+    "continent": "europe"
   },
   "Portugal": {
     "population": 10694681,
-    "flag_file_path": "flags/portugal.svg"
+    "flag_file_path": "flags/portugal.svg",
+    "continent": "europe"
   },
   "Puerto Rico": {
     "population": 3202521,
-    "flag_file_path": "flags/puerto-rico.svg"
+    "flag_file_path": "flags/puerto-rico.svg",
+    "continent": "north-america"
   },
   "Qatar": {
     "population": 2857822,
-    "flag_file_path": "flags/qatar.svg"
+    "flag_file_path": "flags/qatar.svg",
+    "continent": "asia"
   },
   "Romania": {
     "population": 19051804,
-    "flag_file_path": "flags/romania.svg"
+    "flag_file_path": "flags/romania.svg",
+    "continent": "europe"
   },
   "Russia": {
     "population": 143669648,
-    "flag_file_path": "flags/russia.svg"
+    "flag_file_path": "flags/russia.svg",
+    "continent": "europe"
   },
   "Rwanda": {
     "population": 14256567,
-    "flag_file_path": "flags/rwanda.svg"
+    "flag_file_path": "flags/rwanda.svg",
+    "continent": "africa"
   },
   "Saint Kitts and Nevis": {
     "population": 46843,
-    "flag_file_path": "flags/saint-kitts-and-nevis.svg"
+    "flag_file_path": "flags/saint-kitts-and-nevis.svg",
+    "continent": "north-america"
   },
   "Saint Lucia": {
     "population": 179744,
-    "flag_file_path": "flags/saint-lucia.svg"
+    "flag_file_path": "flags/saint-lucia.svg",
+    "continent": "north-america"
   },
   "Saint Vincent and the Grenadines": {
     "population": 100616,
-    "flag_file_path": "flags/saint-vincent-and-the-grenadines.svg"
+    "flag_file_path": "flags/saint-vincent-and-the-grenadines.svg",
+    "continent": "north-america"
   },
   "Samoa": {
     "population": 218019,
-    "flag_file_path": "flags/samoa.svg"
+    "flag_file_path": "flags/samoa.svg",
+    "continent": "oceania"
   },
   "San Marino": {
     "population": 33977,
-    "flag_file_path": "flags/san-marino.svg"
+    "flag_file_path": "flags/san-marino.svg",
+    "continent": "europe"
   },
   "Saudi Arabia": {
     "population": 35300280,
-    "flag_file_path": "flags/saudi-arabia.svg"
+    "flag_file_path": "flags/saudi-arabia.svg",
+    "continent": "asia"
   },
   "Senegal": {
     "population": 18501984,
-    "flag_file_path": "flags/senegal.svg"
+    "flag_file_path": "flags/senegal.svg",
+    "continent": "africa"
   },
   "Serbia": {
     "population": 6586476,
-    "flag_file_path": "flags/serbia.svg"
+    "flag_file_path": "flags/serbia.svg",
+    "continent": "europe"
   },
   "Seychelles": {
     "population": 121354,
-    "flag_file_path": "flags/seychelles.svg"
+    "flag_file_path": "flags/seychelles.svg",
+    "continent": "africa"
   },
   "Sierra Leone": {
     "population": 8642022,
-    "flag_file_path": "flags/sierra-leone.svg"
+    "flag_file_path": "flags/sierra-leone.svg",
+    "continent": "africa"
   },
   "Singapore": {
     "population": 6036860,
-    "flag_file_path": "flags/singapore.svg"
+    "flag_file_path": "flags/singapore.svg",
+    "continent": "asia"
   },
   "Slovakia": {
     "population": 5422069,
-    "flag_file_path": "flags/slovakia.svg"
+    "flag_file_path": "flags/slovakia.svg",
+    "continent": "europe"
   },
   "Slovenia": {
     "population": 2127400,
-    "flag_file_path": "flags/slovenia.svg"
+    "flag_file_path": "flags/slovenia.svg",
+    "continent": "europe"
   },
   "Solomon Islands": {
     "population": 819198,
-    "flag_file_path": "flags/solomon-islands.svg"
+    "flag_file_path": "flags/solomon-islands.svg",
+    "continent": "oceania"
   },
   "Somalia": {
     "population": 19009151,
-    "flag_file_path": "flags/somalia.svg"
+    "flag_file_path": "flags/somalia.svg",
+    "continent": "africa"
   },
   "Somaliland": {
     "population": 6200000,
-    "flag_file_path": "flags/somaliland.svg"
+    "flag_file_path": "flags/somaliland.svg",
+    "continent": "africa"
   },
   "South Africa": {
     "population": 64007187,
-    "flag_file_path": "flags/south-africa.svg"
+    "flag_file_path": "flags/south-africa.svg",
+    "continent": "africa"
   },
   "South Korea": {
     "population": 51751065,
-    "flag_file_path": "flags/south-korea.svg"
+    "flag_file_path": "flags/south-korea.svg",
+    "continent": "asia"
   },
   "South Sudan": {
     "population": 11943408,
-    "flag_file_path": "flags/south-sudan.svg"
+    "flag_file_path": "flags/south-sudan.svg",
+    "continent": "africa"
   },
   "Spain": {
     "population": 48848840,
-    "flag_file_path": "flags/spain.svg"
+    "flag_file_path": "flags/spain.svg",
+    "continent": "europe"
   },
   "Sri Lanka": {
     "population": 21916000,
-    "flag_file_path": "flags/sri-lanka.svg"
+    "flag_file_path": "flags/sri-lanka.svg",
+    "continent": "asia"
   },
   "Sudan": {
     "population": 50448963,
-    "flag_file_path": "flags/sudan.svg"
+    "flag_file_path": "flags/sudan.svg",
+    "continent": "africa"
   },
   "Suriname": {
     "population": 634431,
-    "flag_file_path": "flags/suriname.svg"
+    "flag_file_path": "flags/suriname.svg",
+    "continent": "south-america"
   },
   "Sweden": {
     "population": 10569709,
-    "flag_file_path": "flags/sweden.svg"
+    "flag_file_path": "flags/sweden.svg",
+    "continent": "europe"
   },
   "Switzerland": {
     "population": 9005582,
-    "flag_file_path": "flags/switzerland.svg"
+    "flag_file_path": "flags/switzerland.svg",
+    "continent": "europe"
   },
   "Syria": {
     "population": 24672760,
-    "flag_file_path": "flags/syria.svg"
+    "flag_file_path": "flags/syria.svg",
+    "continent": "asia"
   },
   "São Tomé and Príncipe": {
     "population": 235536,
-    "flag_file_path": "flags/sao-tome-and-principe.svg"
+    "flag_file_path": "flags/sao-tome-and-principe.svg",
+    "continent": "africa"
   },
   "Taiwan": {
     "population": 23400220,
-    "flag_file_path": "flags/taiwan.svg"
+    "flag_file_path": "flags/taiwan.svg",
+    "continent": "asia"
   },
   "Tajikistan": {
     "population": 10590927,
-    "flag_file_path": "flags/tajikistan.svg"
+    "flag_file_path": "flags/tajikistan.svg",
+    "continent": "asia"
   },
   "Tanzania": {
     "population": 68560157,
-    "flag_file_path": "flags/tanzania.svg"
+    "flag_file_path": "flags/tanzania.svg",
+    "continent": "africa"
   },
   "Thailand": {
     "population": 71668011,
-    "flag_file_path": "flags/thailand.svg"
+    "flag_file_path": "flags/thailand.svg",
+    "continent": "asia"
   },
   "Timor-Leste": {
     "population": 1400638,
-    "flag_file_path": "flags/timor-leste.svg"
+    "flag_file_path": "flags/timor-leste.svg",
+    "continent": "asia"
   },
   "Togo": {
     "population": 8406558,
-    "flag_file_path": "flags/togo.svg"
+    "flag_file_path": "flags/togo.svg",
+    "continent": "africa"
   },
   "Tonga": {
     "population": 104175,
-    "flag_file_path": "flags/tonga.svg"
+    "flag_file_path": "flags/tonga.svg",
+    "continent": "oceania"
   },
   "Trinidad and Tobago": {
     "population": 1368333,
-    "flag_file_path": "flags/trinidad-and-tobago.svg"
+    "flag_file_path": "flags/trinidad-and-tobago.svg",
+    "continent": "north-america"
   },
   "Tunisia": {
     "population": 12277109,
-    "flag_file_path": "flags/tunisia.svg"
+    "flag_file_path": "flags/tunisia.svg",
+    "continent": "africa"
   },
   "Turkmenistan": {
     "population": 7494498,
-    "flag_file_path": "flags/turkmenistan.svg"
+    "flag_file_path": "flags/turkmenistan.svg",
+    "continent": "asia"
   },
   "Tuvalu": {
     "population": 9646,
-    "flag_file_path": "flags/tuvalu.svg"
+    "flag_file_path": "flags/tuvalu.svg",
+    "continent": "oceania"
   },
   "Türkiye": {
     "population": 85518661,
-    "flag_file_path": "flags/turkiye.svg"
+    "flag_file_path": "flags/turkiye.svg",
+    "continent": "asia"
   },
   "U.S. Virgin Islands": {
     "population": 104377,
-    "flag_file_path": "flags/u-s-virgin-islands.svg"
+    "flag_file_path": "flags/u-s-virgin-islands.svg",
+    "continent": "north-america"
   },
   "Uganda": {
     "population": 50015092,
-    "flag_file_path": "flags/uganda.svg"
+    "flag_file_path": "flags/uganda.svg",
+    "continent": "africa"
   },
   "Ukraine": {
     "population": 37860221,
-    "flag_file_path": "flags/ukraine.svg"
+    "flag_file_path": "flags/ukraine.svg",
+    "continent": "europe"
   },
   "United Arab Emirates": {
     "population": 10986400,
-    "flag_file_path": "flags/united-arab-emirates.svg"
+    "flag_file_path": "flags/united-arab-emirates.svg",
+    "continent": "asia"
   },
   "United Kingdom": {
     "population": 69281000,
-    "flag_file_path": "flags/united-kingdom.svg"
+    "flag_file_path": "flags/united-kingdom.svg",
+    "continent": "europe"
   },
   "United States": {
     "population": 340003797,
-    "flag_file_path": "flags/united-states.svg"
+    "flag_file_path": "flags/united-states.svg",
+    "continent": "north-america"
   },
   "Uruguay": {
     "population": 3386588,
-    "flag_file_path": "flags/uruguay.svg"
+    "flag_file_path": "flags/uruguay.svg",
+    "continent": "south-america"
   },
   "Uzbekistan": {
     "population": 36361859,
-    "flag_file_path": "flags/uzbekistan.svg"
+    "flag_file_path": "flags/uzbekistan.svg",
+    "continent": "asia"
   },
   "Vanuatu": {
     "population": 327777,
-    "flag_file_path": "flags/vanuatu.svg"
+    "flag_file_path": "flags/vanuatu.svg",
+    "continent": "oceania"
   },
   "Vatican City": {
     "population": 882,
-    "flag_file_path": "flags/vatican-city.svg"
+    "flag_file_path": "flags/vatican-city.svg",
+    "continent": "europe"
   },
   "Venezuela": {
     "population": 28405543,
-    "flag_file_path": "flags/venezuela.svg"
+    "flag_file_path": "flags/venezuela.svg",
+    "continent": "south-america"
   },
   "Vietnam": {
     "population": 100987686,
-    "flag_file_path": "flags/vietnam.svg"
+    "flag_file_path": "flags/vietnam.svg",
+    "continent": "asia"
   },
   "Yemen": {
     "population": 40583164,
-    "flag_file_path": "flags/yemen.svg"
+    "flag_file_path": "flags/yemen.svg",
+    "continent": "asia"
   },
   "Zambia": {
     "population": 21314956,
-    "flag_file_path": "flags/zambia.svg"
+    "flag_file_path": "flags/zambia.svg",
+    "continent": "africa"
   },
   "Zimbabwe": {
     "population": 16634373,
-    "flag_file_path": "flags/zimbabwe.svg"
+    "flag_file_path": "flags/zimbabwe.svg",
+    "continent": "africa"
   }
 }
