@@ -617,6 +617,8 @@ export interface components {
             rank?: number | null;
             /** Better Than Pct */
             better_than_pct?: number | null;
+            /** Duration Seconds */
+            duration_seconds?: number | null;
         };
         /** DailyLeaderboardEntry */
         DailyLeaderboardEntry: {

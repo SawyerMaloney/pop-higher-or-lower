@@ -554,6 +554,22 @@ button:disabled {
   cursor: pointer;
 }
 
+.sheet button.copy-result {
+  background: #2f6b3e;
+  border-color: #2f6b3e;
+  color: #fff;
+  font-weight: 700;
+  margin-top: 14px;
+}
+
+@media (hover: hover) {
+  .sheet button.copy-result:hover:not(:disabled) {
+    background: #265a35;
+    border-color: #265a35;
+    color: #fff;
+  }
+}
+
 .sheet button.sheet-close {
   position: absolute;
   top: 12px;

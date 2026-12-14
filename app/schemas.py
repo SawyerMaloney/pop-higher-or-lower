@@ -170,6 +170,8 @@ class DailyGuessResponse(BaseModel):
     # correct pairs, or same correct count but slower). None when there
     # are no other finished ranked attempts to compare against.
     better_than_pct: int | None = Field(default=None, ge=0, le=100)
+    # Seconds from attempt start to the finishing guess; None until finished.
+    duration_seconds: float | None = None
 
 
 class DailyAttemptSummary(BaseModel):

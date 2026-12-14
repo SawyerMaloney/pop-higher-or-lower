@@ -114,6 +114,7 @@ def submit_daily_guess(payload: DailyGuessRequest, db: Session = Depends(get_db)
         ranked=outcome.ranked,
         rank=outcome.rank,
         better_than_pct=outcome.better_than_pct,
+        duration_seconds=outcome.duration_seconds,
     )
 
 

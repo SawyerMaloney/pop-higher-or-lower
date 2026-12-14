@@ -162,6 +162,8 @@ export default function App() {
   const [dailyPerfect, setDailyPerfect] = useState(false);
   const [dailyRank, setDailyRank] = useState<number | null>(null);
   const [dailyPct, setDailyPct] = useState<number | null>(null);
+  const [dailyDuration, setDailyDuration] = useState<number | null>(null);
+  const [copiedShare, setCopiedShare] = useState(false);
   const [showDailyInfo, setShowDailyInfo] = useState(false);
   const [setsList, setSetsList] = useState<SetOption[]>(FALLBACK_SETS);
   const [activeSet, setActiveSet] = useState<string>(() => getStoredSet());
@@ -236,6 +238,8 @@ export default function App() {
       setDailyPerfect(false);
       setDailyRank(null);
       setDailyPct(null);
+      setDailyDuration(null);
+      setCopiedShare(false);
       try {
         if (targetMode === "daily" && DAILY_ENABLED) {
           const res = await startDaily({
@@ -507,6 +511,7 @@ export default function App() {
       setScore(result.score);
       setDailyPerfect(false);
       setDailyPct((result as DailyGuessResponse).better_than_pct ?? null);
+      setDailyDuration((result as DailyGuessResponse).duration_seconds ?? null);
       // Let the reveal/shake play out before the game-over overlay lands.
       window.setTimeout(() => setGameOver(true), 1200);
       return; // locked stays true; game over
@@ -521,6 +526,7 @@ export default function App() {
       setDailyPerfect(true);
       setDailyRank(dailyResult.rank ?? null);
       setDailyPct(dailyResult.better_than_pct ?? null);
+      setDailyDuration(dailyResult.duration_seconds ?? null);
       window.setTimeout(() => setGameOver(true), 1200);
       return; // locked stays true; game over
     }
@@ -577,6 +583,36 @@ export default function App() {
       setSaving(false);
     }
   }
+
+  const buildDailyShareText = (): string | null => {
+    if (!dailyAttempt || !dailyTheme) return null;
+    const total = dailyAttempt.totalPairs;
+    const squares = dailyPerfect
+      ? "🟩".repeat(score)
+      : `${"🟩".repeat(score)}🟥`;
+    const stats = dailyPerfect
+      ? `${score}/${total}${dailyDuration !== null ? ` · ${fmtDuration(dailyDuration)}` : ""}`
+      : `${score}/${total} · Lost on pair ${score + 1}`;
+    const pct = dailyPct !== null ? ` · Better than ${dailyPct}%` : "";
+    return `Higher or Lower Daily · ${dailyTheme.title}\n${squares}\n${stats}${pct}`;
+  };
+
+  const onCopyResult = async () => {
+    const text = buildDailyShareText();
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+    }
+    setCopiedShare(true);
+    window.setTimeout(() => setCopiedShare(false), 2500);
+  };
 
   const renderLeaderboard = () => (
     <section className="leaderboard" aria-label="Top scores">
@@ -947,6 +983,11 @@ export default function App() {
               <p className="percentile-line">
                 You scored better than <strong>{dailyPct}%</strong> of today's players.
               </p>
+            )}
+            {dailyAttempt.ranked && (
+              <button type="button" className="copy-result" onClick={() => void onCopyResult()}>
+                {copiedShare ? "Copied ✓" : "Copy result"}
+              </button>
             )}
 
             {dailyAttempt.ranked && dailyPerfect ? (

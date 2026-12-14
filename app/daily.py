@@ -368,6 +368,7 @@ class DailyGuessOutcome:
     ranked: bool
     rank: int | None
     better_than_pct: int | None = None
+    duration_seconds: float | None = None
 
 
 @dataclass(frozen=True)
@@ -652,6 +653,7 @@ def submit_daily_guess(
         better_than_pct=(
             _better_than_pct(db, attempt) if finished and attempt.is_ranked else None
         ),
+        duration_seconds=_duration_seconds(attempt) if finished else None,
     )
 
 
