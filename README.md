@@ -26,11 +26,11 @@ game-over overlay).
   startup and gitignored). Tables: `countries`, `players` (unique name),
   and `scores` (`player_id` FK with `ON DELETE CASCADE`, `streak >= 0`,
   `created_at` defaulting to `CURRENT_TIMESTAMP`).
-- **DAO** (`app/dao.py`) — player/score/country data-access functions,
+- **DAO** (`app/dao/`, one module per table) — player/score/country data-access functions,
   including `get_or_create_player`, `add_score_for_player`, random-country
   picks, and a `top_scores` leaderboard query. DAO functions flush but never
   commit; callers own the transaction (see `AGENTS.md`).
-- **Service layer** (`app/services.py`) — `record_game_over` (atomic
+- **Service layer** (`app/services/`) — `record_game_over` (atomic
   player+score write) and `get_leaderboard`; game logic (`start_game`,
   server-side guess validation with replacement-country draws).
 - **Game** (`frontend/src/App.tsx`, `app/routers/game.py`) — full-viewport
@@ -56,7 +56,7 @@ game-over overlay).
   explains the loop; the HUD tracks the current streak. Visual theme:
   Field Atlas (sage/moss/clay, Instrument Serif + Sans, dotted tile
   borders).
-- **Daily mode** (`app/daily.py`, `app/routers/daily.py`) — themed daily
+- **Daily mode** (`app/services/daily.py`, `app/routers/daily.py`) — themed daily
   challenges, live by default (`VITE_DAILY_ENABLED=false` is the kill
   switch; the Daily pill renders only on scheduled Eastern dates). Each
   Eastern date has at
@@ -177,10 +177,11 @@ app/
   main.py            FastAPI app, lifespan (init_db), GET /, router wiring
   db.py              engine/session/Base/get_db/init_db
   models.py          Country, Player, Score, Event tables
-  dao.py             data-access functions (flush-only)
-  services.py        record_game_over, get_leaderboard, game logic
-  daily.py           daily engine: pair generation, attempts
-                     (themes/schedule data lives in daily_themes.json)
+  dao/               data-access, one module per table (flush-only)
+  services/          game.py (free play), daily.py (daily challenge),
+                     scores.py, telemetry.py, admin.py, metrics.py,
+                     core.py (shared pair resolution); themes/schedule
+                     data lives in daily_themes.json (repo root)
   schemas.py         Pydantic request/response models
   seed.py            seed countries table from countries.json if empty
   routers/           scores.py, game.py, daily.py, telemetry.py (JSON APIs),

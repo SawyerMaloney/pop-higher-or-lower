@@ -3,7 +3,7 @@ from datetime import date
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
-from app import daily as daily_service
+from app.services import daily as daily_service
 from app.db import get_db
 from app.schemas import (
     DailyAttemptSummary,

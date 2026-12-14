@@ -5,8 +5,9 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from app import daily, dao
-from app.daily import DailyThemeDefinition, NamedCountryPair
+from app import dao
+from app.services import daily
+from app.services.daily import DailyThemeDefinition, NamedCountryPair
 from app.schemas import CountryPair
 
 FIXED_DATE = min(daily.DAILY_SCHEDULE)  # 2026-12-14, wwii

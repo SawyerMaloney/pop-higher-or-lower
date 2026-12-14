@@ -37,7 +37,8 @@ def main() -> None:
     # Must be set before importing app.db (it reads DATABASE_URL at import).
     os.environ["DATABASE_URL"] = f"sqlite:///{db_path}"
 
-    from app import daily, services
+    from app import services
+    from app.services import daily
     from app.db import SessionLocal, init_db
     from app.models import Country, DailyAttempt
     from app.seed import backfill_continents, seed_countries_if_empty

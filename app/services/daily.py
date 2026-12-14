@@ -1,7 +1,7 @@
 """Daily challenge engine: themed, disjoint country pairs, one per Eastern day.
 
-Deliberately separate from the free-play engine in app/services.py, sharing
-only the pair/guess resolution (`resolve_pair`) and the response protocol
+Deliberately separate from the free-play engine in services/game.py, sharing
+only the pair/guess resolution (`resolve_pair`, in services/core.py) and the response protocol
 (`next_pair`). Theme definitions and the date schedule are data in
 daily_themes.json (repo root), validated into DailyThemeDefinition
 models at import; there is no CLI, admin editor, or schedule table —
@@ -25,7 +25,7 @@ from sqlalchemy.orm import Session
 from app import dao
 from app.models import Country, DailyAttempt
 from app.schemas import CountryPair, ThemeSlug
-from app.services import EASTERN, resolve_pair
+from app.services.core import EASTERN, resolve_pair
 
 
 class NamedCountryPair(BaseModel):
@@ -78,7 +78,7 @@ class DailyThemeDefinition(BaseModel):
 # root) — data only, validated into DailyThemeDefinition models at import so
 # a malformed file fails fast at startup. The schedule starts 2026-12-14
 # (the Dec 13 wwii slot never ran); an unlisted date has no daily.
-DAILY_THEMES_PATH = Path(__file__).resolve().parent.parent / "daily_themes.json"
+DAILY_THEMES_PATH = Path(__file__).resolve().parent.parent.parent / "daily_themes.json"
 
 
 class DailyThemesFile(BaseModel):
