@@ -539,7 +539,27 @@ button:disabled {
 /* --- set picker ----------------------------------------------------------- */
 
 .sets-sheet {
+  position: relative;
   width: min(560px, 100%);
+}
+
+.sets-sheet button.sheet-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 1;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 999px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: #fbfcf8;
+  border: 1px solid #c9d8c3;
+  color: #1e2b21;
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
 }
 
 .sets-grid {

@@ -713,6 +713,14 @@ export default function App() {
             aria-modal="true"
             aria-labelledby="sets-title"
           >
+            <button
+              type="button"
+              className="sheet-close"
+              aria-label="Close"
+              onClick={() => setShowSets(false)}
+            >
+              ×
+            </button>
             <h2 id="sets-title">Choose a set</h2>
             <p className="final-score">Pairs drawn only from the countries in the set.</p>
             <div className="sets-grid">
@@ -730,9 +738,6 @@ export default function App() {
                 </button>
               ))}
             </div>
-            <button type="button" className="play-again" onClick={() => setShowSets(false)}>
-              Close
-            </button>
           </section>
         </div>
       )}
