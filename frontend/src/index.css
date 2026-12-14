@@ -545,7 +545,16 @@ button:disabled {
   width: min(560px, 100%);
 }
 
-.sets-sheet button.sheet-close {
+.leaderboard-sheet {
+  position: relative;
+  width: min(480px, 100%);
+}
+
+.hud button.score-pill {
+  cursor: pointer;
+}
+
+.sheet button.sheet-close {
   position: absolute;
   top: 12px;
   right: 12px;

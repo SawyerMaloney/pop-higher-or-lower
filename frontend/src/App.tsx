@@ -167,6 +167,7 @@ export default function App() {
   const [activeSet, setActiveSet] = useState<string>(() => getStoredSet());
   const activeSetRef = useRef<string>(getStoredSet());
   const [showSets, setShowSets] = useState(false);
+  const [showLeaderboard, setShowLeaderboard] = useState(false);
   const [dailyBoard, setDailyBoard] = useState<DailyLeaderboardEntry[]>([]);
   const [dailyBoardError, setDailyBoardError] = useState<string | null>(null);
   const sessionIdRef = useRef<string>(crypto.randomUUID());
@@ -313,6 +314,7 @@ export default function App() {
       const changed = slug !== activeSetRef.current;
       activeSetRef.current = slug;
       setActiveSet(slug);
+      setBoardSet(slug);
       try {
         localStorage.setItem(SET_KEY, slug);
       } catch {
@@ -335,6 +337,15 @@ export default function App() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [showSets]);
+
+  useEffect(() => {
+    if (!showLeaderboard) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setShowLeaderboard(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [showLeaderboard]);
 
   useEffect(() => {
     let cancelled = false;
@@ -567,6 +578,67 @@ export default function App() {
     }
   }
 
+  const renderLeaderboard = () => (
+    <section className="leaderboard" aria-label="Top scores">
+      <h3>
+        Longest streaks —{" "}
+        {setsList.find((s) => s.slug === boardSet)?.label ?? "World"}
+      </h3>
+      <div className="set-board-tabs" role="group" aria-label="Leaderboard set">
+        {setsList.map((s) => (
+          <button
+            key={s.slug}
+            type="button"
+            className={s.slug === boardSet ? "active" : undefined}
+            aria-pressed={s.slug === boardSet}
+            onClick={() => setBoardSet(s.slug)}
+          >
+            {s.label}
+          </button>
+        ))}
+      </div>
+      <div className="board-tabs" role="group" aria-label="Leaderboard window">
+        {(["daily", "weekly", "all_time"] as const).map((w) => (
+          <button
+            key={w}
+            type="button"
+            className={w === boardWindow ? "active" : undefined}
+            aria-pressed={w === boardWindow}
+            onClick={() => setBoardWindow(w)}
+          >
+            {w === "all_time" ? "All-time" : w[0].toUpperCase() + w.slice(1)}
+          </button>
+        ))}
+      </div>
+      {leaderboardError ? (
+        <p className="error" role="alert">{leaderboardError}</p>
+      ) : leaderboard.length === 0 ? (
+        <p className="empty">
+          {boardSet !== "world"
+            ? `No ${setsList.find((s) => s.slug === boardSet)?.label ?? "World"} streaks yet. Set the first one.`
+            : boardWindow === "daily"
+              ? "No streaks yet today. Set the first one."
+              : boardWindow === "weekly"
+                ? "No streaks yet this week. Set the first one."
+                : "No streaks yet. Set the first one."}
+        </p>
+      ) : (
+        <ol>
+          {leaderboard.map((row, i) => (
+            <li key={row.id}>
+              <span className="rank">{i + 1}.</span>
+              <span className="player">{row.player.name}</span>
+              <span className="date">
+                {new Date(row.created_at).toLocaleDateString()}
+              </span>
+              <span className="streak">{row.streak}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  );
+
   return (
     <div className="app">
       <header className="hud">
@@ -583,23 +655,32 @@ export default function App() {
           >
             ?
           </button>
-          <div
-            className={
-              mode === "daily" && dailyAttempt && !dailyAttempt.ranked
-                ? "score-pill practice-pill"
-                : "score-pill"
-            }
-          >
-            {mode === "daily"
-              ? `${score}/${dailyAttempt?.totalPairs ?? dailyTheme?.pair_count ?? "?"}${
-                  dailyAttempt && !dailyAttempt.ranked ? " · Practice" : ""
-                }`
-              : `Streak ${score}${
-                  activeSet !== "world"
-                    ? ` · ${setsList.find((s) => s.slug === activeSet)?.label ?? activeSet}`
-                    : ""
-                }`}
-          </div>
+          {mode === "daily" ? (
+            <div
+              className={
+                dailyAttempt && !dailyAttempt.ranked
+                  ? "score-pill practice-pill"
+                  : "score-pill"
+              }
+            >
+              {`${score}/${dailyAttempt?.totalPairs ?? dailyTheme?.pair_count ?? "?"}${
+                dailyAttempt && !dailyAttempt.ranked ? " · Practice" : ""
+              }`}
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="score-pill"
+              aria-label="View leaderboard"
+              onClick={() => setShowLeaderboard(true)}
+            >
+              {`Streak ${score}${
+                activeSet !== "world"
+                  ? ` · ${setsList.find((s) => s.slug === activeSet)?.label ?? activeSet}`
+                  : ""
+              }`}
+            </button>
+          )}
           <button
             type="button"
             className="menu-button"
@@ -706,6 +787,33 @@ export default function App() {
         </div>
       )}
 
+      {showLeaderboard && (
+        <div
+          className="overlay"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowLeaderboard(false);
+          }}
+        >
+          <section
+            className="sheet leaderboard-sheet"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="leaderboard-title"
+          >
+            <button
+              type="button"
+              className="sheet-close"
+              aria-label="Close"
+              onClick={() => setShowLeaderboard(false)}
+            >
+              ×
+            </button>
+            <h2 id="leaderboard-title">Leaderboard</h2>
+            {renderLeaderboard()}
+          </section>
+        </div>
+      )}
+
       {showSets && (
         <div
           className="overlay"
@@ -808,64 +916,7 @@ export default function App() {
             </form>
             {saveMessage && <p className="save-message" role="status">{saveMessage}</p>}
 
-            <section className="leaderboard" aria-label="Top scores">
-              <h3>
-                Longest streaks —{" "}
-                {setsList.find((s) => s.slug === boardSet)?.label ?? "World"}
-              </h3>
-              <div className="set-board-tabs" role="group" aria-label="Leaderboard set">
-                {setsList.map((s) => (
-                  <button
-                    key={s.slug}
-                    type="button"
-                    className={s.slug === boardSet ? "active" : undefined}
-                    aria-pressed={s.slug === boardSet}
-                    onClick={() => setBoardSet(s.slug)}
-                  >
-                    {s.label}
-                  </button>
-                ))}
-              </div>
-              <div className="board-tabs" role="group" aria-label="Leaderboard window">
-                {(["daily", "weekly", "all_time"] as const).map((w) => (
-                  <button
-                    key={w}
-                    type="button"
-                    className={w === boardWindow ? "active" : undefined}
-                    aria-pressed={w === boardWindow}
-                    onClick={() => setBoardWindow(w)}
-                  >
-                    {w === "all_time" ? "All-time" : w[0].toUpperCase() + w.slice(1)}
-                  </button>
-                ))}
-              </div>
-              {leaderboardError ? (
-                <p className="error" role="alert">{leaderboardError}</p>
-              ) : leaderboard.length === 0 ? (
-                <p className="empty">
-                  {boardSet !== "world"
-                    ? `No ${setsList.find((s) => s.slug === boardSet)?.label ?? "World"} streaks yet. Set the first one.`
-                    : boardWindow === "daily"
-                      ? "No streaks yet today. Set the first one."
-                    : boardWindow === "weekly"
-                      ? "No streaks yet this week. Set the first one."
-                      : "No streaks yet. Set the first one."}
-                </p>
-              ) : (
-                <ol>
-                  {leaderboard.map((row, i) => (
-                    <li key={row.id}>
-                      <span className="rank">{i + 1}.</span>
-                      <span className="player">{row.player.name}</span>
-                      <span className="date">
-                        {new Date(row.created_at).toLocaleDateString()}
-                      </span>
-                      <span className="streak">{row.streak}</span>
-                    </li>
-                  ))}
-                </ol>
-              )}
-            </section>
+            {renderLeaderboard()}
 
             <button
               type="button"
