@@ -201,7 +201,6 @@ body {
   border-radius: 20px;
   background: #fbfcf8;
   color: inherit;
-  box-shadow: 0 8px 24px rgb(30 43 33 / 0.10);
   cursor: pointer;
   font: inherit;
   transition: border-color 0.15s ease, transform 0.15s ease, background 0.25s ease;
