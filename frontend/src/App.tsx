@@ -984,7 +984,16 @@ export default function App() {
 
       {gameOver && mode === "daily" && dailyAttempt && (
         <div className="overlay">
-          <section className="sheet" aria-label="Daily result">
+          <section className="sheet daily-sheet" aria-label="Daily result">
+            <button
+              type="button"
+              className="sheet-close"
+              aria-label="Back to free play"
+              title="Back to free play"
+              onClick={() => switchMode("free")}
+            >
+              ×
+            </button>
             <h2>
               {dailyPerfect
                 ? dailyAttempt.ranked

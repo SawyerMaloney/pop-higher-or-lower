@@ -544,7 +544,8 @@ button:disabled {
   width: min(560px, 100%);
 }
 
-.leaderboard-sheet {
+.leaderboard-sheet,
+.daily-sheet {
   position: relative;
   width: min(480px, 100%);
 }
