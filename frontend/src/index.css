@@ -544,6 +544,10 @@ button:disabled {
   width: min(560px, 100%);
 }
 
+.game-over-sheet {
+  position: relative;
+}
+
 .leaderboard-sheet,
 .daily-sheet {
   position: relative;

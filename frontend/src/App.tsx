@@ -962,7 +962,18 @@ export default function App() {
 
       {gameOver && mode === "free" && (
         <div className="overlay">
-          <section className="sheet" aria-label="Game over">
+          <section className="sheet game-over-sheet" aria-label="Game over">
+            {activeSet === "missed" && (
+              <button
+                type="button"
+                className="sheet-close"
+                aria-label="Close"
+                title="Close"
+                onClick={() => setGameOver(false)}
+              >
+                ×
+              </button>
+            )}
             <h2>Game over</h2>
             <p className="final-score">
               {score === 1 ? (
@@ -971,6 +982,8 @@ export default function App() {
                 <>You got <strong>{score}</strong> in a row</>
               )}
             </p>
+            {activeSet !== "missed" && (
+              <>
             <form onSubmit={onSaveScore}>
               <label>
                 Name for the leaderboard
@@ -987,11 +1000,8 @@ export default function App() {
               </button>
             </form>
             {saveMessage && <p className="save-message" role="status">{saveMessage}</p>}
-
-            {activeSet === "missed" ? (
-              <p className="muted">Second Looks runs aren't ranked.</p>
-            ) : (
-              renderLeaderboard()
+            {renderLeaderboard()}
+              </>
             )}
 
             <button
