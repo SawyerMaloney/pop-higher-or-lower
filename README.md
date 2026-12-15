@@ -76,7 +76,11 @@ game-over overlay).
   the difficulty-band draw and caps the session cooldown at pool_size//3;
   set runs are tagged `set_slug` on scores/events but share the
   leaderboards. Continents are assigned per country in `countries.json`
-  (`continent` field, carried forward by `build_countries.py`).
+  (`continent` field, carried forward by `build_countries.py`). A
+  per-visitor "Second Looks" pseudo-set (both countries from missed
+  pairs, minus any since answered correctly) appears in the picker once
+  its pool reaches 10 countries; its scores are tagged but unranked —
+  it has no leaderboard.
 - **Countries table** — seeded from `countries.json` on startup when empty
   (`app/seed.py`).
 - **Telemetry** (`app/models.py` `Event`, `app/routers/telemetry.py`) — an

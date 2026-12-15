@@ -181,3 +181,109 @@ def test_leaderboard_api_set_filter(client, session_factory):
     resp = client.get("/api/scores/top", params={"set_slug": "asia"})
     assert resp.status_code == 200
     assert [r["streak"] for r in resp.json()] == [9]
+
+
+def _record_guess(db_session, visitor_id, selected_name, other_name, correct):
+    dao.add_event(
+        db_session,
+        "guess_made",
+        session_id=f"sess-{visitor_id}",
+        details={
+            "visitor_id": visitor_id,
+            "selected_country_id": dao.get_country_by_name(db_session, selected_name).id,
+            "other_country_id": dao.get_country_by_name(db_session, other_name).id,
+            "correct": correct,
+        },
+    )
+    db_session.commit()
+
+
+MISSED_PAIRS = [
+    ("France", "Germany"),
+    ("Spain", "Italy"),
+    ("Brazil", "Argentina"),
+    ("Japan", "India"),
+    ("Canada", "Mexico"),
+    ("Egypt", "Nigeria"),
+]
+
+
+def test_missed_pool_derivation_visibility_and_exit_on_correct(db_session):
+    _seed_all_db(db_session)
+    visitor = "missed-pool-v"
+
+    # Four wrong pairs = 8 countries: below the minimum rotation, hidden.
+    for a, b in MISSED_PAIRS[:4]:
+        _record_guess(db_session, visitor, a, b, correct=False)
+    assert len(services.missed_country_ids(db_session, visitor)) == 8
+    assert "missed" not in {s["slug"] for s in services.list_sets(db_session, visitor)}
+
+    # Fifth wrong pair reaches 10 countries: the set appears.
+    a, b = MISSED_PAIRS[4]
+    _record_guess(db_session, visitor, a, b, correct=False)
+    sets = {s["slug"]: s for s in services.list_sets(db_session, visitor)}
+    assert sets["missed"] == {
+        "slug": "missed",
+        "label": "Second Looks",
+        "country_count": 10,
+    }
+
+    # Getting the first pair right since removes both of its countries.
+    a, b = MISSED_PAIRS[0]
+    _record_guess(db_session, visitor, a, b, correct=True)
+    pool = set(services.missed_country_ids(db_session, visitor))
+    assert len(pool) == 8
+    assert dao.get_country_by_name(db_session, a).id not in pool
+    assert dao.get_country_by_name(db_session, b).id not in pool
+    assert "missed" not in {s["slug"] for s in services.list_sets(db_session, visitor)}
+
+
+def test_missed_set_start_draw_and_unranked_score(db_session, client):
+    _seed_all_db(db_session)
+    visitor = "missed-run-v"
+    for a, b in MISSED_PAIRS:
+        _record_guess(db_session, visitor, a, b, correct=False)
+    pool = set(services.missed_country_ids(db_session, visitor))
+    assert len(pool) == 12
+
+    _, pair = services.start_game_with_session(
+        db_session, visitor_id=visitor, set_slug="missed"
+    )
+    assert {c.id for c in pair} <= pool
+
+    higher = max(pair, key=lambda c: c.population)
+    lower = min(pair, key=lambda c: c.population)
+    result = services.make_guess(
+        db_session,
+        higher.id,
+        lower.id,
+        session_id="sess-missed-run-v",
+        visitor_id=visitor,
+        set_slug="missed",
+    )
+    assert result.correct is True
+    assert result.next_pair is not None
+    assert result.next_pair[1].id in pool
+
+    # Scores are tagged missed: off the World board, and there is no
+    # missed leaderboard to query.
+    score = services.record_game_over(
+        db_session, "Missy", 3, visitor_id=visitor, set_slug="missed"
+    )
+    assert score.set_slug == "missed"
+    assert services.get_leaderboard(db_session, limit=10) == []
+    with pytest.raises(ValueError):
+        services.get_leaderboard(db_session, limit=10, set_slug="missed")
+
+    resp = client.get("/api/game/sets", params={"visitor_id": visitor})
+    assert resp.status_code == 200
+    missed_entry = [s for s in resp.json() if s["slug"] == "missed"]
+    # 12 - the correctly answered opening pair, which has left the pool.
+    assert missed_entry and missed_entry[0]["country_count"] == 10
+
+    resp = client.get("/api/scores/leaderboard", params={"set_slug": "missed"})
+    assert resp.status_code == 422
+
+    # Without a visitor (or with too small a pool) the set cannot start.
+    resp = client.get("/api/game/start", params={"set_slug": "missed"})
+    assert resp.status_code == 503

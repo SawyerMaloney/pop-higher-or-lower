@@ -39,8 +39,9 @@ export async function startGame(
   return parseJson<StartResponse>(await fetch(`/api/game/start?${params}`));
 }
 
-export async function getSets(): Promise<SetRead[]> {
-  return parseJson<SetRead[]>(await fetch("/api/game/sets"));
+export async function getSets(visitorId?: string): Promise<SetRead[]> {
+  const qs = visitorId ? `?visitor_id=${encodeURIComponent(visitorId)}` : "";
+  return parseJson<SetRead[]>(await fetch(`/api/game/sets${qs}`));
 }
 
 export async function makeGuess(request: GuessRequest): Promise<GuessResponse> {

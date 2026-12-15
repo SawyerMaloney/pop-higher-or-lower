@@ -36,7 +36,7 @@ def record_game_over(
         raise ValueError("player_name must not be blank")
     if streak < 0:
         raise ValueError("streak must be >= 0")
-    slug = normalize_set_slug(set_slug)
+    slug = normalize_set_slug(set_slug, allow_missed=True)
     stored_slug = None if slug == WORLD_SLUG else slug
 
     try:

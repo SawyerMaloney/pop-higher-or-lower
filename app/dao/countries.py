@@ -67,13 +67,17 @@ def get_random_countries(
     *,
     population_range: tuple[int, int] | None = None,
     continent: str | None = None,
+    country_ids: list[int] | tuple[int, ...] | set[int] | None = None,
 ) -> list[Country]:
     """Random countries, optionally excluding ids (e.g. current pair).
 
     `population_range` restricts to an inclusive [low, high] band.
     `continent` restricts to one continent slug (None = all countries).
+    `country_ids` restricts to an explicit id pool (the missed set).
     """
     stmt = select(Country)
+    if country_ids is not None:
+        stmt = stmt.where(Country.id.in_(list(country_ids)))
     if exclude_ids:
         stmt = stmt.where(Country.id.notin_(list(exclude_ids)))
     if population_range is not None:

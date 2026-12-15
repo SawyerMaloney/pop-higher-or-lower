@@ -360,12 +360,26 @@ export default function App() {
 
   useEffect(() => {
     let cancelled = false;
-    getSets()
+    getSets(visitorId)
       .then((sets) => {
         if (!cancelled && sets.length) {
           setSetsList(
             sets.map((s) => ({ ...s, outline: `/continents/${s.slug}.svg` })),
           );
+          // A stored set can vanish (e.g. Second Looks dropped below the
+          // minimum pool); fall back to World rather than pointing at a
+          // set that no longer exists.
+          const current = activeSetRef.current;
+          if (current !== "world" && !sets.some((s) => s.slug === current)) {
+            activeSetRef.current = "world";
+            setActiveSet("world");
+            setBoardSet("world");
+            try {
+              localStorage.setItem(SET_KEY, "world");
+            } catch {
+              // storage unavailable; lasts this session only
+            }
+          }
         }
       })
       .catch(() => {
@@ -374,7 +388,7 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [visitorId]);
 
   const loadDailyBoard = useCallback(async () => {
     try {
@@ -456,9 +470,12 @@ export default function App() {
     void loadLeaderboard();
   }, [loadLeaderboard]);
 
-  // The board defaults to the set just played.
+  // The board defaults to the set just played (Second Looks has no
+  // board, so it lands on World).
   useEffect(() => {
-    if (gameOver && mode === "free") setBoardSet(activeSetRef.current);
+    if (gameOver && mode === "free") {
+      setBoardSet(activeSetRef.current === "missed" ? "world" : activeSetRef.current);
+    }
   }, [gameOver, mode]);
 
   async function guess(index: number) {
@@ -638,7 +655,9 @@ export default function App() {
         {setsList.find((s) => s.slug === boardSet)?.label ?? "World"}
       </h3>
       <div className="set-board-tabs" role="group" aria-label="Leaderboard set">
-        {setsList.map((s) => (
+        {setsList
+          .filter((s) => s.slug !== "missed")
+          .map((s) => (
           <button
             key={s.slug}
             type="button"
@@ -969,7 +988,11 @@ export default function App() {
             </form>
             {saveMessage && <p className="save-message" role="status">{saveMessage}</p>}
 
-            {renderLeaderboard()}
+            {activeSet === "missed" ? (
+              <p className="muted">Second Looks runs aren't ranked.</p>
+            ) : (
+              renderLeaderboard()
+            )}
 
             <button
               type="button"

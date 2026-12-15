@@ -13,7 +13,14 @@ from sqlalchemy.orm import Session
 
 from app import dao
 from app.models import Country, Event, Player, Score
-from app.sets import CONTINENTS, WORLD_SLUG, normalize_set_slug
+from app.sets import (
+    CONTINENTS,
+    MISSED_LABEL,
+    MISSED_MIN_COUNTRIES,
+    MISSED_SLUG,
+    WORLD_SLUG,
+    normalize_set_slug,
+)
 from app.services.core import resolve_pair
 
 RECENTLY_DEPARTED_COOLDOWN = 20
@@ -62,6 +69,27 @@ def _recently_departed_ids(
     return departed[-cooldown:]
 
 
+def missed_country_ids(db: Session, visitor_id: str | None) -> list[int]:
+    """The visitor's Second Looks pool: both countries from every pair
+    they guessed wrong, minus any involved in a pair guessed correctly
+    since. Chronological over their guess_made events."""
+    if not visitor_id:
+        return []
+    pool: set[int] = set()
+    for event in dao.list_guess_events_for_visitor(db, visitor_id):
+        details = event.details or {}
+        selected_id = details.get("selected_country_id")
+        other_id = details.get("other_country_id")
+        if selected_id is None or other_id is None:
+            continue
+        pair = {int(selected_id), int(other_id)}
+        if details.get("correct"):
+            pool -= pair
+        else:
+            pool |= pair
+    return sorted(pool)
+
+
 def difficulty_band_width(streak: int) -> float:
     """Symmetric ratio width at a streak: inf at 0, -> DIFFICULTY_MIN_RATIO.
 
@@ -79,6 +107,7 @@ def _draw_replacement(
     exclude: set[int],
     streak: int,
     continent: str | None = None,
+    country_ids: list[int] | None = None,
 ) -> Country | None:
     """Draw within the difficulty band around `anchor`'s population.
 
@@ -90,7 +119,8 @@ def _draw_replacement(
     width = difficulty_band_width(streak)
     if math.isinf(width):
         candidates = dao.get_random_countries(
-            db, limit=1, exclude_ids=exclude, continent=continent
+            db, limit=1, exclude_ids=exclude, continent=continent,
+            country_ids=country_ids,
         )
         return candidates[0] if candidates else None
 
@@ -100,7 +130,7 @@ def _draw_replacement(
         high = int(anchor.population * (1.0 + width)) + 1
         pool = dao.get_random_countries(
             db, limit=1, exclude_ids=exclude, population_range=(low, high),
-            continent=continent,
+            continent=continent, country_ids=country_ids,
         )
         if pool:
             # Count probe: keep any in-band hit, but if the band is nearly
@@ -108,6 +138,7 @@ def _draw_replacement(
             in_band = dao.get_random_countries(
                 db, limit=DIFFICULTY_MIN_CANDIDATES, exclude_ids=exclude,
                 population_range=(low, high), continent=continent,
+                country_ids=country_ids,
             )
             if len(in_band) >= DIFFICULTY_MIN_CANDIDATES or widens == DIFFICULTY_MAX_WIDENINGS:
                 return pool[0]
@@ -115,12 +146,13 @@ def _draw_replacement(
         widens += 1
 
     candidates = dao.get_random_countries(
-        db, limit=1, exclude_ids=exclude, continent=continent
+        db, limit=1, exclude_ids=exclude, continent=continent,
+        country_ids=country_ids,
     )
     return candidates[0] if candidates else None
 
 
-def list_sets(db: Session) -> list[dict]:
+def list_sets(db: Session, visitor_id: str | None = None) -> list[dict]:
     """Playable sets for the picker: World plus each continent, with counts."""
     out = [
         {"slug": WORLD_SLUG, "label": "World", "country_count": dao.count_countries(db)}
@@ -133,14 +165,33 @@ def list_sets(db: Session) -> list[dict]:
                 "country_count": dao.count_countries_by_continent(db, slug),
             }
         )
+    missed = missed_country_ids(db, visitor_id)
+    if len(missed) >= MISSED_MIN_COUNTRIES:
+        out.append(
+            {
+                "slug": MISSED_SLUG,
+                "label": MISSED_LABEL,
+                "country_count": len(missed),
+            }
+        )
     return out
 
 
-def start_game(db: Session, set_slug: str | None = None) -> list[Country]:
+def start_game(
+    db: Session,
+    set_slug: str | None = None,
+    visitor_id: str | None = None,
+) -> list[Country]:
     """Two distinct random countries for the opening pair."""
-    slug = normalize_set_slug(set_slug)
-    continent = None if slug == WORLD_SLUG else slug
-    countries = dao.get_random_countries(db, limit=2, continent=continent)
+    slug = normalize_set_slug(set_slug, allow_missed=True)
+    if slug == MISSED_SLUG:
+        pool_ids = missed_country_ids(db, visitor_id)
+        if len(pool_ids) < 2:
+            raise ValueError("not enough missed countries yet")
+        countries = dao.get_random_countries(db, limit=2, country_ids=pool_ids)
+    else:
+        continent = None if slug == WORLD_SLUG else slug
+        countries = dao.get_random_countries(db, limit=2, continent=continent)
     if len(countries) < 2:
         raise ValueError("not enough countries to start a game")
     return countries
@@ -159,7 +210,7 @@ def start_game_with_session(
     Uses the client's session id when supplied (so page_viewed and later
     guesses correlate), otherwise mints one. Returns (session_id, pair).
     """
-    countries = start_game(db, set_slug=set_slug)
+    countries = start_game(db, set_slug=set_slug, visitor_id=visitor_id)
     sid = session_id.strip() if session_id and session_id.strip() else str(uuid.uuid4())
     try:
         dao.add_event(
@@ -167,7 +218,7 @@ def start_game_with_session(
             "game_started",
             session_id=sid,
             details={
-                "set_slug": normalize_set_slug(set_slug),
+                "set_slug": normalize_set_slug(set_slug, allow_missed=True),
                 "source": source,
                 "country_ids": [c.id for c in countries],
                 "countries": [c.name for c in countries],
@@ -213,13 +264,18 @@ def make_guess(
     if streak_before < 0:
         raise ValueError("streak must be >= 0")
 
-    slug = normalize_set_slug(set_slug)
-    continent = None if slug == WORLD_SLUG else slug
+    slug = normalize_set_slug(set_slug, allow_missed=True)
+    continent = None if slug in (WORLD_SLUG, MISSED_SLUG) else slug
+    missed_ids = (
+        missed_country_ids(db, visitor_id) if slug == MISSED_SLUG else None
+    )
     resolved = resolve_pair(db, selected_id, other_id)
     selected, other = resolved.selected, resolved.other
     if continent is not None and (
         selected.continent != continent or other.continent != continent
     ):
+        raise ValueError("selected countries are not in the chosen set")
+    if missed_ids is not None and not {selected.id, other.id} <= set(missed_ids):
         raise ValueError("selected countries are not in the chosen set")
     correct = resolved.correct
     replacement = None
@@ -238,7 +294,11 @@ def make_guess(
         # Session cooldown: don't resurrect recently departed countries.
         # In a continent set the pool may be smaller than the cooldown,
         # so cap it at pool_size // 3 (world pool keeps the full 20).
-        if continent is not None:
+        if missed_ids is not None:
+            effective_cooldown = min(
+                RECENTLY_DEPARTED_COOLDOWN, max(0, len(missed_ids) // 3)
+            )
+        elif continent is not None:
             pool_size = dao.count_countries_by_continent(db, continent)
             effective_cooldown = min(
                 RECENTLY_DEPARTED_COOLDOWN, max(0, pool_size // 3)
@@ -249,12 +309,13 @@ def make_guess(
             _recently_departed_ids(db, session_id, effective_cooldown)
         )
         replacement = _draw_replacement(
-            db, anchor, exclude, streak_before + 1, continent=continent
+            db, anchor, exclude, streak_before + 1, continent=continent,
+            country_ids=missed_ids,
         )
         if replacement is None:
             candidates = dao.get_random_countries(
                 db, limit=1, exclude_ids={selected.id, other.id},
-                continent=continent,
+                continent=continent, country_ids=missed_ids,
             )
             replacement = candidates[0] if candidates else None
         if replacement is not None:

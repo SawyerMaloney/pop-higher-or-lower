@@ -24,7 +24,7 @@ def start_game(
     Logs a `game_started` event under the given (or a minted) session id.
     """
     try:
-        normalize_set_slug(set_slug)
+        normalize_set_slug(set_slug, allow_missed=True)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     try:
@@ -38,9 +38,13 @@ def start_game(
 
 
 @router.get("/sets", response_model=list[SetRead])
-def list_sets(db: Session = Depends(get_db)):
-    """Playable continent sets (plus World) with country counts."""
-    return services.list_sets(db)
+def list_sets(
+    visitor_id: str | None = Query(default=None, max_length=64),
+    db: Session = Depends(get_db),
+):
+    """Playable sets (World, continents, and the visitor's Second Looks
+    pool when it has enough countries) with country counts."""
+    return services.list_sets(db, visitor_id=visitor_id)
 
 
 @router.post("/guess", response_model=GuessResponse)

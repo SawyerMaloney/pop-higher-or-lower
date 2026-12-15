@@ -100,6 +100,24 @@ def list_events_since(db: Session, since=None) -> list[Event]:
     return list(db.scalars(stmt))
 
 
+def list_guess_events_for_visitor(db: Session, visitor_id: str) -> list[Event]:
+    """All guess_made events for a visitor, chronological (insertion) order.
+
+    Visitor id lives in details JSON, so this filters in Python; fine at
+    current scale and avoids JSON dialect assumptions.
+    """
+    stmt = (
+        select(Event)
+        .where(Event.event_type == "guess_made")
+        .order_by(Event.id.asc())
+    )
+    return [
+        e
+        for e in db.scalars(stmt)
+        if e.details and e.details.get("visitor_id") == visitor_id
+    ]
+
+
 def list_event_types(db: Session) -> list[str]:
     return list(db.scalars(select(Event.event_type).distinct().order_by(Event.event_type)))
 

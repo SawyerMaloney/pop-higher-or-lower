@@ -10,7 +10,7 @@ from app.dao.countries import (count_countries, count_countries_by_continent, ge
 
 from app.dao.daily_attempts import (add_daily_attempt, get_daily_attempt, get_ranked_daily_attempt, list_attempts_for_visitor, list_attempts_for_date, update_daily_progress, set_daily_player_name, list_daily_perfects, list_daily_finished_ranked)
 
-from app.dao.events import (add_event, _event_filters, list_events, count_events, list_events_for_session, list_events_since, list_event_types)
+from app.dao.events import (add_event, _event_filters, list_events, count_events, list_events_for_session, list_guess_events_for_visitor, list_events_since, list_event_types)
 
 from app.dao.players import (get_player, get_player_by_name, list_players, search_players, count_players, update_player, delete_player, add_player, get_or_create_player)
 
