@@ -932,7 +932,7 @@ export default function App() {
                 </>
               ) : null}
               Unlimited tries until you solve it. Get all the pairs correct
-              to put your name on the leaderboard — fewer tries ranks higher.
+              to put your name on the leaderboard.
             </p>
             <button type="button" className="play-again" autoFocus onClick={closeDailyInfo}>
               Start playing
