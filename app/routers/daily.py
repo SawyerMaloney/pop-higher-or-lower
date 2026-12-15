@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from app.services import daily as daily_service
 from app.db import get_db
 from app.schemas import (
+    DailyAttemptRun,
     DailyAttemptSummary,
     DailyGuessRequest,
     DailyGuessResponse,
@@ -51,6 +52,7 @@ def daily_status(
             total_pairs=s.total_pairs,
             ranked=s.is_ranked,
             rank=s.rank,
+            attempts_used=s.attempts_used,
         )
     return DailyStatusResponse(
         available=info.available,
@@ -79,6 +81,7 @@ def start_daily(payload: DailyStartRequest, db: Session = Depends(get_db)):
         eastern_date=date.fromisoformat(info.attempt.eastern_date),
         theme=_theme_public(info.theme, info.total_pairs),
         ranked=info.attempt.is_ranked,
+        attempts_used=info.attempts_used,
         pair_index=info.attempt.current_index,
         total_pairs=info.total_pairs,
         slots=list(info.pair),
@@ -115,6 +118,15 @@ def submit_daily_guess(payload: DailyGuessRequest, db: Session = Depends(get_db)
         rank=outcome.rank,
         better_than_pct=outcome.better_than_pct,
         duration_seconds=outcome.duration_seconds,
+        attempts_used=outcome.attempts_used,
+        attempt_rows=[
+            DailyAttemptRun(
+                correct_count=r.correct_count,
+                total_pairs=r.total_pairs,
+                perfect=r.perfect,
+            )
+            for r in outcome.attempt_rows
+        ],
     )
 
 
@@ -145,7 +157,7 @@ def daily_leaderboard(
     eastern_date: date | None = Query(default=None),
     db: Session = Depends(get_db),
 ):
-    """Perfect ranked runs for a date (default: today, Eastern), fastest first."""
+    """Solved ranked records for a date (default: today, Eastern), fewest attempts first."""
     entries = daily_service.daily_leaderboard(db, eastern_date)
     return [
         DailyLeaderboardEntry(
@@ -153,6 +165,7 @@ def daily_leaderboard(
             player_name=e.attempt.player_name,
             correct_count=e.attempt.correct_count,
             total_pairs=len(e.attempt.pairs),
+            attempts_used=e.attempts_used,
             duration_seconds=e.duration_seconds,
             finished_at=e.attempt.finished_at,
         )

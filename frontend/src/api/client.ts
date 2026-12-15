@@ -13,6 +13,7 @@ export type DailyStartRequest = components["schemas"]["DailyStartRequest"];
 export type DailyStartResponse = components["schemas"]["DailyStartResponse"];
 export type DailyGuessRequest = components["schemas"]["DailyGuessRequest"];
 export type DailyGuessResponse = components["schemas"]["DailyGuessResponse"];
+export type DailyAttemptRun = components["schemas"]["DailyAttemptRun"];
 export type DailyNameResponse = components["schemas"]["DailyNameResponse"];
 export type DailyLeaderboardEntry = components["schemas"]["DailyLeaderboardEntry"];
 export type DailyThemePublic = components["schemas"]["DailyThemePublic"];

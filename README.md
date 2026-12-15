@@ -64,8 +64,9 @@ game-over overlay).
   themes + schedule as data, validated into typed models at import;
   unlisted dates have no daily). The day's list is deterministic (seeded
   by date + theme), pairs disjoint, server state in `daily_attempts`:
-  one ranked attempt per visitor per day, practice thereafter, perfect
-  runs ranked by completion time. Shares the free-play pair protocol
+  unlimited ranked tries until solved (each run ends at its first
+  miss), practice thereafter; perfect runs rank by fewest tries, then
+  the successful run's duration. Shares the free-play pair protocol
   (`next_pair`) and guess resolution; generation engines stay separate.
 - **Continent sets** — free play can be restricted to a continent pool
   (World/Africa/Asia/Europe/North America/South America/Oceania) via the

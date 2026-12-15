@@ -225,6 +225,7 @@ class DailyAttemptSummaryData:
     total_pairs: int
     is_ranked: bool
     rank: int | None
+    attempts_used: int = 0
 
 
 @dataclass(frozen=True)
@@ -242,6 +243,14 @@ class DailyStartInfo:
     theme: DailyThemeDefinition
     pair: tuple[Country, Country]
     total_pairs: int
+    attempts_used: int = 1
+
+
+@dataclass(frozen=True)
+class DailyRunSummary:
+    correct_count: int
+    total_pairs: int
+    perfect: bool
 
 
 @dataclass(frozen=True)
@@ -260,12 +269,15 @@ class DailyGuessOutcome:
     rank: int | None
     better_than_pct: int | None = None
     duration_seconds: float | None = None
+    attempts_used: int = 0
+    attempt_rows: tuple[DailyRunSummary, ...] = ()
 
 
 @dataclass(frozen=True)
 class DailyLeaderboardEntryData:
     attempt: DailyAttempt
     duration_seconds: float
+    attempts_used: int = 1
 
 
 def _pairs_of(attempt: DailyAttempt) -> list[CountryPair]:
@@ -286,11 +298,100 @@ def _duration_seconds(attempt: DailyAttempt) -> float:
     return 0.0
 
 
+@dataclass(frozen=True)
+class _DailyRecord:
+    """One visitor's ranked record for a day, across all their runs."""
+
+    visitor_id: str
+    ranked_attempts: list[DailyAttempt]
+    solved_attempt: DailyAttempt | None
+    attempts_to_solve: int | None
+    solved_duration_seconds: float | None
+    best_correct_count: int
+
+
+def _record_for_rows(visitor_id: str, rows: list[DailyAttempt]) -> _DailyRecord:
+    solved_index = next(
+        (i for i, a in enumerate(rows) if a.status == "perfect"), None
+    )
+    solved = rows[solved_index] if solved_index is not None else None
+    return _DailyRecord(
+        visitor_id=visitor_id,
+        ranked_attempts=rows,
+        solved_attempt=solved,
+        attempts_to_solve=solved_index + 1 if solved_index is not None else None,
+        solved_duration_seconds=_duration_seconds(solved) if solved else None,
+        best_correct_count=max((a.correct_count for a in rows), default=0),
+    )
+
+
+def _ranked_record(db: Session, eastern_date: str, visitor_id: str) -> _DailyRecord:
+    rows = dao.list_attempts_for_visitor(
+        db, eastern_date, visitor_id, ranked_only=True
+    )
+    return _record_for_rows(visitor_id, rows)
+
+
+def _solved_records(db: Session, eastern_date: str) -> list[_DailyRecord]:
+    """Solved ranked records for a date, in leaderboard order.
+
+    Fewest attempts to solve first; ties by the successful run's duration.
+    """
+    by_visitor: dict[str, list[DailyAttempt]] = {}
+    for row in dao.list_attempts_for_date(db, eastern_date, ranked_only=True):
+        by_visitor.setdefault(row.visitor_id, []).append(row)
+    records = [
+        rec
+        for visitor, rows in by_visitor.items()
+        if (rec := _record_for_rows(visitor, rows)).solved_attempt is not None
+    ]
+    return sorted(
+        records,
+        key=lambda r: (
+            r.attempts_to_solve or 0,
+            r.solved_duration_seconds or 0.0,
+            r.solved_attempt.finished_at or datetime.max,
+            r.solved_attempt.id,
+        ),
+    )
+
+
+def _attempts_used_for(db: Session, attempt: DailyAttempt) -> int:
+    """1-based position of this run among the visitor's ranked runs today."""
+    if not attempt.is_ranked:
+        return 1
+    record = _ranked_record(db, attempt.eastern_date, attempt.visitor_id)
+    for i, row in enumerate(record.ranked_attempts, start=1):
+        if row.id == attempt.id:
+            return i
+    return len(record.ranked_attempts) or 1
+
+
+def _attempt_rows(db: Session, attempt: DailyAttempt) -> tuple[DailyRunSummary, ...]:
+    """Per-run summaries up to and including this run, oldest first."""
+    def summarize(row: DailyAttempt) -> DailyRunSummary:
+        return DailyRunSummary(
+            correct_count=row.correct_count,
+            total_pairs=len(_pairs_of(row)),
+            perfect=row.status == "perfect",
+        )
+
+    if not attempt.is_ranked:
+        return (summarize(attempt),)
+    record = _ranked_record(db, attempt.eastern_date, attempt.visitor_id)
+    rows = []
+    for row in record.ranked_attempts:
+        rows.append(summarize(row))
+        if row.id == attempt.id:
+            break
+    return tuple(rows)
+
+
 def _rank_for(db: Session, attempt: DailyAttempt) -> int | None:
     if attempt.status != "perfect" or not attempt.is_ranked:
         return None
-    for i, entry in enumerate(dao.list_daily_perfects(db, attempt.eastern_date), start=1):
-        if entry.id == attempt.id:
+    for i, record in enumerate(_solved_records(db, attempt.eastern_date), start=1):
+        if record.solved_attempt and record.solved_attempt.id == attempt.id:
             return i
     return None
 
@@ -303,6 +404,7 @@ def _summary(db: Session, attempt: DailyAttempt) -> DailyAttemptSummaryData:
         total_pairs=len(_pairs_of(attempt)),
         is_ranked=attempt.is_ranked,
         rank=_rank_for(db, attempt),
+        attempts_used=_attempts_used_for(db, attempt),
     )
 
 
@@ -315,7 +417,13 @@ def get_daily_status(
     theme = theme_for_date(d)
     if theme is None:
         return DailyStatusInfo(False, d, None, 0, None)
-    ranked = dao.get_ranked_daily_attempt(db, d.isoformat(), visitor_id)
+    record = _ranked_record(db, d.isoformat(), visitor_id)
+    ranked = record.solved_attempt
+    if ranked is None and record.ranked_attempts:
+        ranked = next(
+            (a for a in reversed(record.ranked_attempts) if a.status == "in_progress"),
+            record.ranked_attempts[-1],
+        )
     return DailyStatusInfo(
         available=True,
         eastern_date=d,
@@ -333,8 +441,9 @@ def start_daily_attempt(
 ) -> DailyStartInfo:
     """Start or resume today's daily for a visitor.
 
-    First start creates the ranked attempt; restarting while it is in
-    progress resumes it; restarting after it finishes creates a practice
+    Ranked runs repeat until solved: restarting while a run is in
+    progress resumes it, restarting after a failed run starts the next
+    ranked attempt, and restarting after a solve creates a practice
     attempt with the identical pairs.
     """
     visitor = visitor_id.strip()
@@ -352,10 +461,16 @@ def start_daily_attempt(
     sid = session_id.strip() if session_id and session_id.strip() else str(uuid.uuid4())
     pair_dicts = [p.model_dump() for p in pairs]
 
-    ranked_existing = dao.get_ranked_daily_attempt(db, d.isoformat(), visitor)
+    record = _ranked_record(db, d.isoformat(), visitor)
+    in_progress = next(
+        (a for a in reversed(record.ranked_attempts) if a.status == "in_progress"),
+        None,
+    )
+    attempts_used = 1
     try:
-        if ranked_existing is not None and ranked_existing.status == "in_progress":
-            attempt = ranked_existing
+        if in_progress is not None:
+            attempt = in_progress
+            attempts_used = _attempts_used_for(db, attempt)
             dao.add_event(
                 db,
                 "game_started",
@@ -366,11 +481,14 @@ def start_daily_attempt(
                     "source": "daily_resume",
                     "attempt_id": attempt.id,
                     "ranked": True,
+                    "attempt_number": attempts_used,
                     "visitor_id": visitor,
                 },
             )
         else:
-            is_ranked = ranked_existing is None
+            is_ranked = record.solved_attempt is None
+            if is_ranked:
+                attempts_used = len(record.ranked_attempts) + 1
             attempt = dao.add_daily_attempt(
                 db,
                 eastern_date=d.isoformat(),
@@ -390,6 +508,7 @@ def start_daily_attempt(
                     "source": "daily_start" if is_ranked else "daily_practice",
                     "attempt_id": attempt.id,
                     "ranked": is_ranked,
+                    "attempt_number": attempts_used if is_ranked else 1,
                     "visitor_id": visitor,
                 },
             )
@@ -401,30 +520,41 @@ def start_daily_attempt(
     attempt_pairs = _pairs_of(attempt)
     pair = _pair_countries(db, attempt_pairs[attempt.current_index])
     return DailyStartInfo(
-        attempt=attempt, theme=theme, pair=pair, total_pairs=len(attempt_pairs)
+        attempt=attempt,
+        theme=theme,
+        pair=pair,
+        total_pairs=len(attempt_pairs),
+        attempts_used=attempts_used if attempt.is_ranked else 1,
     )
 
 
 def _better_than_pct(db: Session, attempt: DailyAttempt) -> int | None:
-    """Percentage of today's other finished ranked attempts this run beat.
+    """Percentage of today's other solved ranked records this solve beat.
 
-    Worse = fewer correct pairs, or same correct count but slower finish
-    (equal correct counts only occur between perfect runs). None when
-    there are no other finished ranked attempts to compare against.
+    Worse = more attempts to solve, or same attempts but a slower
+    successful run. Only meaningful for a solved ranked attempt; None
+    when no other visitor has solved today yet.
     """
+    if attempt.status != "perfect" or not attempt.is_ranked:
+        return None
+    mine = _ranked_record(db, attempt.eastern_date, attempt.visitor_id)
+    if mine.attempts_to_solve is None:
+        return None
     others = [
-        a
-        for a in dao.list_daily_finished_ranked(db, str(attempt.eastern_date))
-        if a.id != attempt.id
+        r
+        for r in _solved_records(db, attempt.eastern_date)
+        if r.visitor_id != attempt.visitor_id
     ]
     if not others:
         return None
-    mine = _duration_seconds(attempt)
     worse = sum(
         1
         for o in others
-        if o.correct_count < attempt.correct_count
-        or (o.correct_count == attempt.correct_count and _duration_seconds(o) > mine)
+        if (o.attempts_to_solve or 0) > (mine.attempts_to_solve or 0)
+        or (
+            o.attempts_to_solve == mine.attempts_to_solve
+            and (o.solved_duration_seconds or 0.0) > (mine.solved_duration_seconds or 0.0)
+        )
     )
     return int(100 * worse / len(others) + 0.5)
 
@@ -467,8 +597,10 @@ def submit_daily_guess(
         datetime.now(timezone.utc).replace(tzinfo=None) if finished else None
     )
 
+    attempts_used = _attempts_used_for(db, attempt)
     details = {
         "mode": "daily",
+        "attempt_number": attempts_used,
         "theme_slug": attempt.theme_slug,
         "attempt_id": attempt.id,
         "ranked": attempt.is_ranked,
@@ -542,9 +674,11 @@ def submit_daily_guess(
         ranked=attempt.is_ranked,
         rank=_rank_for(db, attempt) if perfect else None,
         better_than_pct=(
-            _better_than_pct(db, attempt) if finished and attempt.is_ranked else None
+            _better_than_pct(db, attempt) if perfect and attempt.is_ranked else None
         ),
         duration_seconds=_duration_seconds(attempt) if finished else None,
+        attempts_used=attempts_used,
+        attempt_rows=_attempt_rows(db, attempt) if finished else (),
     )
 
 
@@ -576,6 +710,11 @@ def daily_leaderboard(
 ) -> list[DailyLeaderboardEntryData]:
     d = eastern_date or eastern_today()
     return [
-        DailyLeaderboardEntryData(attempt=a, duration_seconds=_duration_seconds(a))
-        for a in dao.list_daily_perfects(db, d.isoformat())
+        DailyLeaderboardEntryData(
+            attempt=record.solved_attempt,
+            duration_seconds=record.solved_duration_seconds or 0.0,
+            attempts_used=record.attempts_to_solve or 1,
+        )
+        for record in _solved_records(db, d.isoformat())
+        if record.solved_attempt is not None
     ]

@@ -47,6 +47,29 @@ def get_ranked_daily_attempt(
     return db.scalars(stmt).first()
 
 
+def list_attempts_for_visitor(
+    db: Session, eastern_date: str, visitor_id: str, *, ranked_only: bool = False
+) -> list[DailyAttempt]:
+    """All of a visitor's attempts for a date, oldest first (run order)."""
+    stmt = select(DailyAttempt).where(
+        DailyAttempt.eastern_date == eastern_date,
+        DailyAttempt.visitor_id == visitor_id.strip(),
+    )
+    if ranked_only:
+        stmt = stmt.where(DailyAttempt.is_ranked.is_(True))
+    return list(db.scalars(stmt.order_by(DailyAttempt.id.asc())))
+
+
+def list_attempts_for_date(
+    db: Session, eastern_date: str, *, ranked_only: bool = False
+) -> list[DailyAttempt]:
+    """All attempts for a date, oldest first."""
+    stmt = select(DailyAttempt).where(DailyAttempt.eastern_date == eastern_date)
+    if ranked_only:
+        stmt = stmt.where(DailyAttempt.is_ranked.is_(True))
+    return list(db.scalars(stmt.order_by(DailyAttempt.id.asc())))
+
+
 def update_daily_progress(
     db: Session,
     attempt: DailyAttempt,

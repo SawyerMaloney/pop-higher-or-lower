@@ -142,6 +142,9 @@ class DailyStartResponse(BaseModel):
     eastern_date: date
     theme: DailyThemePublic
     ranked: bool
+    # Ranked: 1-based number of this run among today's ranked attempts
+    # (unlimited until solved). Practice runs report 1.
+    attempts_used: int = Field(default=1, ge=1)
     pair_index: int = Field(ge=0)
     total_pairs: int = Field(ge=0)
     slots: list[CountryPublic]
@@ -151,6 +154,14 @@ class DailyGuessRequest(BaseModel):
     attempt_id: AttemptId
     visitor_id: VisitorId
     selected_country_id: CountryId
+
+
+class DailyAttemptRun(BaseModel):
+    """One finished run within today's daily (for multi-attempt shares)."""
+
+    correct_count: int = Field(ge=0)
+    total_pairs: int = Field(ge=0)
+    perfect: bool = False
 
 
 class DailyGuessResponse(BaseModel):
@@ -165,13 +176,16 @@ class DailyGuessResponse(BaseModel):
     perfect: bool = False
     ranked: bool = False
     rank: int | None = None
-    # Ranked attempts only, on the finishing guess: percentage (0-100) of
-    # today's other finished ranked attempts with a worse run (fewer
-    # correct pairs, or same correct count but slower). None when there
-    # are no other finished ranked attempts to compare against.
+    # Ranked solves only: percentage (0-100) of today's other solved
+    # ranked records with a worse solve (more attempts, or same attempts
+    # but a slower successful run). None until solved / no comparators.
     better_than_pct: int | None = Field(default=None, ge=0, le=100)
-    # Seconds from attempt start to the finishing guess; None until finished.
+    # Seconds from this run's start to its finishing guess; None until finished.
     duration_seconds: float | None = None
+    # Ranked: 1-based number of this run among today's ranked attempts.
+    attempts_used: int = Field(default=0, ge=0)
+    # Finished runs up to and including this one (ranked or [this] practice).
+    attempt_rows: list[DailyAttemptRun] = Field(default_factory=list)
 
 
 class DailyAttemptSummary(BaseModel):
@@ -181,6 +195,7 @@ class DailyAttemptSummary(BaseModel):
     total_pairs: int = Field(ge=0)
     ranked: bool = False
     rank: int | None = None
+    attempts_used: int = Field(default=0, ge=0)
 
 
 class DailyStatusResponse(BaseModel):
@@ -208,6 +223,9 @@ class DailyLeaderboardEntry(BaseModel):
     player_name: str | None = None
     correct_count: int = Field(ge=0)
     total_pairs: int = Field(ge=0)
+    # Ranked attempts it took this visitor to solve (fewest ranks first).
+    attempts_used: int = Field(default=1, ge=1)
+    # Duration of the successful run only.
     duration_seconds: float = Field(ge=0)
     finished_at: datetime
 

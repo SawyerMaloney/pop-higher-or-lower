@@ -124,10 +124,11 @@ def test_status_available_and_unavailable(db_session):
     assert off.theme is None
 
 
-def test_start_resume_then_practice_after_finish(db_session):
+def test_failed_run_starts_next_ranked_attempt_until_solved(db_session):
     _seed_all_db(db_session)
     first = daily.start_daily_attempt(db_session, "visitor-1", eastern_date=FIXED_DATE)
     assert first.attempt.is_ranked is True
+    assert first.attempts_used == 1
     assert first.total_pairs == 9
 
     resumed = daily.start_daily_attempt(db_session, "visitor-1", eastern_date=FIXED_DATE)
@@ -135,11 +136,24 @@ def test_start_resume_then_practice_after_finish(db_session):
 
     outcome = _play(db_session, first.attempt.id, "visitor-1", correct=False)
     assert outcome.finished is True and outcome.perfect is False
+    assert outcome.attempts_used == 1
+    assert outcome.better_than_pct is None  # not solved yet: no percentile
+
+    second = daily.start_daily_attempt(db_session, "visitor-1", eastern_date=FIXED_DATE)
+    assert second.attempt.id != first.attempt.id
+    assert second.attempt.is_ranked is True  # unlimited ranked tries until solved
+    assert second.attempts_used == 2
+    assert second.attempt.pairs == first.attempt.pairs  # identical day list
+
+    solved = _play(db_session, second.attempt.id, "visitor-1", correct=True)
+    assert solved.perfect is True
+    assert solved.attempts_used == 2
+    assert [r.correct_count for r in solved.attempt_rows] == [0, 9]
+    assert [r.perfect for r in solved.attempt_rows] == [False, True]
 
     practice = daily.start_daily_attempt(db_session, "visitor-1", eastern_date=FIXED_DATE)
-    assert practice.attempt.id != first.attempt.id
-    assert practice.attempt.is_ranked is False
-    assert practice.attempt.pairs == first.attempt.pairs  # identical day list
+    assert practice.attempt.id != second.attempt.id
+    assert practice.attempt.is_ranked is False  # solved: record locked, practice only
 
 
 def test_perfect_run_leaderboard_and_name_claim(db_session):
@@ -241,6 +255,8 @@ def test_daily_api_flow(client, session_factory, monkeypatch):
     assert outcome["finished"] is True
     assert outcome["perfect"] is True
     assert outcome["rank"] == 1
+    assert outcome["attempts_used"] == 1
+    assert [r["correct_count"] for r in outcome["attempt_rows"]] == [9]
 
     again = client.post(
         "/api/game/daily/guess",
@@ -257,6 +273,7 @@ def test_daily_api_flow(client, session_factory, monkeypatch):
     )
     assert board.status_code == 200
     assert [e["attempt_id"] for e in board.json()] == [attempt_id]
+    assert board.json()[0]["attempts_used"] == 1
 
     claimed = client.post(
         f"/api/game/daily/{attempt_id}/name",
@@ -297,16 +314,56 @@ def test_better_than_pct_ranks_by_correct_then_duration(db_session):
     assert daily._better_than_pct(db_session, attempts[1]) == 100
     assert daily._better_than_pct(db_session, attempts[2]) == 50
 
-    # A lost run (0 correct) beats none of the perfects.
+    # A lost run is not a solve: no percentile until they solve it.
     info = daily.start_daily_attempt(db_session, "pct-loser", eastern_date=FIXED_DATE)
     outcome = _play(db_session, info.attempt.id, "pct-loser", correct=False)
-    assert outcome.better_than_pct == 0
+    assert outcome.better_than_pct is None
+    assert daily._better_than_pct(db_session, outcome.attempt) is None
 
     # A new fast perfect beats the loser (fewer correct) and all slower
     # perfects: 100% of the field.
     info = daily.start_daily_attempt(db_session, "pct-fast", eastern_date=FIXED_DATE)
     outcome = _play(db_session, info.attempt.id, "pct-fast", correct=True)
     assert outcome.better_than_pct == 100
+
+
+def test_multi_attempt_solve_ranks_by_attempts_then_successful_duration(db_session):
+    _seed_all_db(db_session)
+
+    # slow-solver: miss run 1, solve run 2 with a fast successful run (10s).
+    first = daily.start_daily_attempt(db_session, "slow-solver", eastern_date=FIXED_DATE)
+    _play(db_session, first.attempt.id, "slow-solver", correct=False)
+    second = daily.start_daily_attempt(db_session, "slow-solver", eastern_date=FIXED_DATE)
+    assert second.attempts_used == 2
+    outcome2 = _play(db_session, second.attempt.id, "slow-solver", correct=True)
+    assert outcome2.perfect is True and outcome2.attempts_used == 2
+    assert [r.correct_count for r in outcome2.attempt_rows] == [0, 9]
+    att2 = dao.get_daily_attempt(db_session, second.attempt.id)
+    att2.started_at = datetime(2026, 12, 14, 12, 0, 0)
+    att2.finished_at = att2.started_at + timedelta(seconds=10)
+    db_session.commit()
+
+    # one-try: solves first try but their successful run took 99s.
+    info = daily.start_daily_attempt(db_session, "one-try", eastern_date=FIXED_DATE)
+    outcome1 = _play(db_session, info.attempt.id, "one-try", correct=True)
+    assert outcome1.perfect is True and outcome1.attempts_used == 1
+    att1 = dao.get_daily_attempt(db_session, info.attempt.id)
+    att1.started_at = datetime(2026, 12, 14, 12, 0, 0)
+    att1.finished_at = att1.started_at + timedelta(seconds=99)
+    db_session.commit()
+
+    # Fewest attempts wins even though slow-solver's solving run was faster.
+    board = daily.daily_leaderboard(db_session, FIXED_DATE)
+    assert [
+        (e.attempt.visitor_id, e.attempts_used, e.duration_seconds) for e in board
+    ] == [("one-try", 1, 99.0), ("slow-solver", 2, 10.0)]
+    assert daily._rank_for(db_session, att2) == 2
+    assert daily._better_than_pct(db_session, att2) == 0
+    assert daily._better_than_pct(db_session, att1) == 100
+
+    # Solved records are locked: further starts are practice.
+    again = daily.start_daily_attempt(db_session, "slow-solver", eastern_date=FIXED_DATE)
+    assert again.attempt.is_ranked is False
 
 
 def test_daily_themes_json_loads_and_matches_module_state():
