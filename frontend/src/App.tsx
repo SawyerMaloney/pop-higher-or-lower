@@ -15,6 +15,7 @@ import {
 } from "./api/client";
 import type {
   CountryPublic,
+  DailyAttemptRun,
   DailyGuessResponse,
   DailyLeaderboardEntry,
   DailyThemePublic,
@@ -35,6 +36,7 @@ interface DailyAttemptState {
   attemptId: number;
   ranked: boolean;
   totalPairs: number;
+  attemptsUsed: number;
 }
 
 interface Slot {
@@ -163,6 +165,8 @@ export default function App() {
   const [dailyRank, setDailyRank] = useState<number | null>(null);
   const [dailyPct, setDailyPct] = useState<number | null>(null);
   const [dailyDuration, setDailyDuration] = useState<number | null>(null);
+  const [dailyAttemptsUsed, setDailyAttemptsUsed] = useState(0);
+  const [dailyAttemptRows, setDailyAttemptRows] = useState<DailyAttemptRun[]>([]);
   const [copiedShare, setCopiedShare] = useState(false);
   const [showDailyInfo, setShowDailyInfo] = useState(false);
   const [setsList, setSetsList] = useState<SetOption[]>(FALLBACK_SETS);
@@ -239,6 +243,8 @@ export default function App() {
       setDailyRank(null);
       setDailyPct(null);
       setDailyDuration(null);
+      setDailyAttemptsUsed(0);
+      setDailyAttemptRows([]);
       setCopiedShare(false);
       try {
         if (targetMode === "daily" && DAILY_ENABLED) {
@@ -251,6 +257,7 @@ export default function App() {
             attemptId: res.attempt_id,
             ranked: res.ranked,
             totalPairs: res.total_pairs,
+            attemptsUsed: res.attempts_used,
           };
           dailyAttemptRef.current = attempt;
           setDailyAttempt(attempt);
@@ -512,6 +519,8 @@ export default function App() {
       setDailyPerfect(false);
       setDailyPct((result as DailyGuessResponse).better_than_pct ?? null);
       setDailyDuration((result as DailyGuessResponse).duration_seconds ?? null);
+      setDailyAttemptsUsed((result as DailyGuessResponse).attempts_used ?? 0);
+      setDailyAttemptRows((result as DailyGuessResponse).attempt_rows ?? []);
       // Let the reveal/shake play out before the game-over overlay lands.
       window.setTimeout(() => setGameOver(true), 1200);
       return; // locked stays true; game over
@@ -527,6 +536,8 @@ export default function App() {
       setDailyRank(dailyResult.rank ?? null);
       setDailyPct(dailyResult.better_than_pct ?? null);
       setDailyDuration(dailyResult.duration_seconds ?? null);
+      setDailyAttemptsUsed(dailyResult.attempts_used ?? 0);
+      setDailyAttemptRows(dailyResult.attempt_rows ?? []);
       window.setTimeout(() => setGameOver(true), 1200);
       return; // locked stays true; game over
     }
@@ -585,16 +596,22 @@ export default function App() {
   }
 
   const buildDailyShareText = (): string | null => {
-    if (!dailyAttempt || !dailyTheme) return null;
+    if (!dailyAttempt || !dailyTheme || !dailyPerfect) return null;
     const total = dailyAttempt.totalPairs;
-    const squares = dailyPerfect
-      ? "🟩".repeat(score)
-      : `${"🟩".repeat(score)}🟥`;
-    const stats = dailyPerfect
-      ? `${score}/${total}${dailyDuration !== null ? ` · ${fmtDuration(dailyDuration)}` : ""}`
-      : `${score}/${total} · Lost on pair ${score + 1}`;
+    const rows = dailyAttemptRows.length
+      ? dailyAttemptRows
+      : [{ correct_count: score, total_pairs: total, perfect: true }];
+    const squares = rows
+      .map((r) =>
+        r.perfect
+          ? "🟩".repeat(r.correct_count)
+          : `${"🟩".repeat(r.correct_count)}🟥`,
+      )
+      .join("\n");
+    const tries = dailyAttemptsUsed || rows.length;
     const pct = dailyPct !== null ? ` · Better than ${dailyPct}%` : "";
-    return `Higher or Lower Daily · ${dailyTheme.title}\n${squares}\n${stats}${pct}`;
+    const stats = `${score}/${total} · ${tries} ${tries === 1 ? "try" : "tries"}${dailyDuration !== null ? ` · ${fmtDuration(dailyDuration)}` : ""}${pct}`;
+    return `Higher or Lower Daily · ${dailyTheme.title}\n${squares}\n${stats}`;
   };
 
   const onCopyResult = async () => {
@@ -914,8 +931,8 @@ export default function App() {
                   <br />
                 </>
               ) : null}
-              One try per day. Get all the pairs correct to put your name
-              on the leaderboard.
+              Unlimited tries until you solve it. Get all the pairs correct
+              to put your name on the leaderboard — fewer tries ranks higher.
             </p>
             <button type="button" className="play-again" autoFocus onClick={closeDailyInfo}>
               Start playing
@@ -984,7 +1001,7 @@ export default function App() {
                 You scored better than <strong>{dailyPct}%</strong> of today's players.
               </p>
             )}
-            {dailyAttempt.ranked && (
+            {dailyAttempt.ranked && dailyPerfect && (
               <button type="button" className="copy-result" onClick={() => void onCopyResult()}>
                 {copiedShare ? "Copied ✓" : "Copy result"}
               </button>
@@ -1012,7 +1029,9 @@ export default function App() {
                 </form>
               </>
             ) : dailyAttempt.ranked ? (
-              <p className="muted">One ranked attempt per day — practice doesn't count.</p>
+              <p className="muted">
+                Attempt {dailyAttemptsUsed || 1} — unlimited tries until you solve it.
+              </p>
             ) : (
               <p className="muted">Practice run — doesn't count toward today's board.</p>
             )}
@@ -1030,7 +1049,10 @@ export default function App() {
                     <li key={row.attempt_id}>
                       <span className="rank">{i + 1}.</span>
                       <span className="player">{row.player_name || "Anonymous"}</span>
-                      <span className="date">{fmtDuration(row.duration_seconds)}</span>
+                      <span className="date">
+                        {fmtDuration(row.duration_seconds)} · {row.attempts_used}{" "}
+                        {row.attempts_used === 1 ? "try" : "tries"}
+                      </span>
                       <span className="streak">{row.correct_count}/{row.total_pairs}</span>
                     </li>
                   ))}
@@ -1043,7 +1065,11 @@ export default function App() {
               className="play-again"
               onClick={() => void loadSession("play_again", "daily")}
             >
-              {dailyAttempt.ranked ? "Practice again" : "Play again"}
+              {dailyAttempt.ranked && !dailyPerfect
+                ? "Try again"
+                : dailyAttempt.ranked
+                  ? "Practice again"
+                  : "Play again"}
             </button>
           </section>
         </div>

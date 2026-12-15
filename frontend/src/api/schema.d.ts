@@ -220,7 +220,7 @@ export interface paths {
         };
         /**
          * Daily Leaderboard
-         * @description Perfect ranked runs for a date (default: today, Eastern), fastest first.
+         * @description Solved ranked records for a date (default: today, Eastern), fewest attempts first.
          */
         get: operations["daily_leaderboard_api_game_daily_leaderboard_get"];
         put?: never;
@@ -534,6 +534,21 @@ export interface components {
             /** Population */
             population: number;
         };
+        /**
+         * DailyAttemptRun
+         * @description One finished run within today's daily (for multi-attempt shares).
+         */
+        DailyAttemptRun: {
+            /** Correct Count */
+            correct_count: number;
+            /** Total Pairs */
+            total_pairs: number;
+            /**
+             * Perfect
+             * @default false
+             */
+            perfect: boolean;
+        };
         /** DailyAttemptSummary */
         DailyAttemptSummary: {
             /** Attempt Id */
@@ -554,6 +569,11 @@ export interface components {
             ranked: boolean;
             /** Rank */
             rank?: number | null;
+            /**
+             * Attempts Used
+             * @default 0
+             */
+            attempts_used: number;
         };
         /** DailyGuessRequest */
         DailyGuessRequest: {
@@ -599,6 +619,13 @@ export interface components {
             better_than_pct?: number | null;
             /** Duration Seconds */
             duration_seconds?: number | null;
+            /**
+             * Attempts Used
+             * @default 0
+             */
+            attempts_used: number;
+            /** Attempt Rows */
+            attempt_rows?: components["schemas"]["DailyAttemptRun"][];
         };
         /** DailyLeaderboardEntry */
         DailyLeaderboardEntry: {
@@ -610,6 +637,11 @@ export interface components {
             correct_count: number;
             /** Total Pairs */
             total_pairs: number;
+            /**
+             * Attempts Used
+             * @default 1
+             */
+            attempts_used: number;
             /** Duration Seconds */
             duration_seconds: number;
             /**
@@ -655,6 +687,11 @@ export interface components {
             theme: components["schemas"]["DailyThemePublic"];
             /** Ranked */
             ranked: boolean;
+            /**
+             * Attempts Used
+             * @default 1
+             */
+            attempts_used: number;
             /** Pair Index */
             pair_index: number;
             /** Total Pairs */
