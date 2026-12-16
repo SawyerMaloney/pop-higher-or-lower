@@ -632,7 +632,7 @@ export default function App() {
     const tries = dailyAttemptsUsed || rows.length;
     const pct = dailyPct !== null ? ` · Better than ${dailyPct}%` : "";
     const stats = `${score}/${total} · ${tries} ${tries === 1 ? "try" : "tries"}${dailyDuration !== null ? ` · ${fmtDuration(dailyDuration)}` : ""}${pct}`;
-    return `Higher or Lower Daily · ${dailyTheme.title}\n${squares}\n${stats}`;
+    return `Higher or Lower Daily · ${dailyTheme.title}\n${squares}\n${stats}\nhttps://population.deignan.dev`;
   };
 
   const onCopyResult = async () => {
