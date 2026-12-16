@@ -177,6 +177,7 @@ export default function App() {
   const activeSetRef = useRef<string>(getStoredSet());
   const [showSets, setShowSets] = useState(false);
   const [showLeaderboard, setShowLeaderboard] = useState(false);
+  const [showDailyBoard, setShowDailyBoard] = useState(false);
   const [dailyBoard, setDailyBoard] = useState<DailyLeaderboardEntry[]>([]);
   const [dailyBoardError, setDailyBoardError] = useState<string | null>(null);
   const sessionIdRef = useRef<string>(crypto.randomUUID());
@@ -361,6 +362,15 @@ export default function App() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [showLeaderboard]);
+
+  useEffect(() => {
+    if (!showDailyBoard) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setShowDailyBoard(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [showDailyBoard]);
 
   useEffect(() => {
     let cancelled = false;
@@ -715,6 +725,35 @@ export default function App() {
     </section>
   );
 
+  const renderDailyLeaderboard = () => (
+    <section className="leaderboard" aria-label="Today's perfect runs">
+      <h3>Today's perfect runs</h3>
+      {dailyBoardError ? (
+        <p className="error" role="alert">
+          {dailyBoardError}
+        </p>
+      ) : dailyBoard.length === 0 ? (
+        <p className="empty">No perfect runs yet today.</p>
+      ) : (
+        <ol>
+          {dailyBoard.map((row, i) => (
+            <li key={row.attempt_id}>
+              <span className="rank">{i + 1}.</span>
+              <span className="player">{row.player_name || "Anonymous"}</span>
+              <span className="date">
+                {fmtDuration(row.duration_seconds)} · {row.attempts_used}{" "}
+                {row.attempts_used === 1 ? "try" : "tries"}
+              </span>
+              <span className="streak">
+                {row.correct_count}/{row.total_pairs}
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  );
+
   return (
     <div className="app">
       <header className="hud">
@@ -732,17 +771,23 @@ export default function App() {
             ?
           </button>
           {mode === "daily" ? (
-            <div
-              className={
-                dailyAttempt && !dailyAttempt.ranked
-                  ? "score-pill practice-pill"
-                  : "score-pill"
-              }
-            >
-              {`${score}/${dailyAttempt?.totalPairs ?? dailyTheme?.pair_count ?? "?"}${
-                dailyAttempt && !dailyAttempt.ranked ? " · Practice" : ""
-              }`}
-            </div>
+            dailyAttempt && !dailyAttempt.ranked ? (
+              <button
+                type="button"
+                className="score-pill practice-pill"
+                aria-label="View leaderboard"
+                onClick={() => {
+                  void loadDailyBoard();
+                  setShowDailyBoard(true);
+                }}
+              >
+                {`${score}/${dailyAttempt?.totalPairs ?? dailyTheme?.pair_count ?? "?"} · Practice`}
+              </button>
+            ) : (
+              <div className="score-pill">
+                {`${score}/${dailyAttempt?.totalPairs ?? dailyTheme?.pair_count ?? "?"}`}
+              </div>
+            )
           ) : (
             <button
               type="button"
@@ -1031,6 +1076,33 @@ export default function App() {
         </div>
       )}
 
+      {showDailyBoard && (
+        <div
+          className="overlay"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowDailyBoard(false);
+          }}
+        >
+          <section
+            className="sheet daily-sheet"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="daily-board-title"
+          >
+            <button
+              type="button"
+              className="sheet-close"
+              aria-label="Close"
+              onClick={() => setShowDailyBoard(false)}
+            >
+              ×
+            </button>
+            <h2 id="daily-board-title">Daily leaderboard</h2>
+            {renderDailyLeaderboard()}
+          </section>
+        </div>
+      )}
+
       {gameOver && mode === "daily" && dailyAttempt && (
         <div className="overlay">
           <section className="sheet daily-sheet" aria-label="Daily result">
@@ -1095,28 +1167,7 @@ export default function App() {
             )}
             {saveMessage && <p className="save-message" role="status">{saveMessage}</p>}
 
-            <section className="leaderboard" aria-label="Today's perfect runs">
-              <h3>Today's perfect runs</h3>
-              {dailyBoardError ? (
-                <p className="error" role="alert">{dailyBoardError}</p>
-              ) : dailyBoard.length === 0 ? (
-                <p className="empty">No perfect runs yet today.</p>
-              ) : (
-                <ol>
-                  {dailyBoard.map((row, i) => (
-                    <li key={row.attempt_id}>
-                      <span className="rank">{i + 1}.</span>
-                      <span className="player">{row.player_name || "Anonymous"}</span>
-                      <span className="date">
-                        {fmtDuration(row.duration_seconds)} · {row.attempts_used}{" "}
-                        {row.attempts_used === 1 ? "try" : "tries"}
-                      </span>
-                      <span className="streak">{row.correct_count}/{row.total_pairs}</span>
-                    </li>
-                  ))}
-                </ol>
-              )}
-            </section>
+            {renderDailyLeaderboard()}
 
             <button
               type="button"
