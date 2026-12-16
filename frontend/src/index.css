@@ -158,6 +158,40 @@ body {
   margin-bottom: calc(0.75rem + env(safe-area-inset-bottom));
 }
 
+/* Ended run, sheet dismissed: tiles fade back so the lost pair is still
+   readable, and the small centered Play again is the loudest thing. */
+.pair.ended .card {
+  opacity: 0.45;
+}
+
+.pair.ended .vs {
+  opacity: 0;
+}
+
+.ended-replay {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 6;
+  padding: 0.55rem 1.15rem;
+  border: 0;
+  border-radius: 999px;
+  background: #2f6b3e;
+  color: #fff;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgb(30 43 33 / 0.28);
+}
+
+@media (hover: hover) {
+  .ended-replay:hover {
+    background: #265a35;
+  }
+}
+
 .pair-message {
   grid-column: 1 / -1;
   align-self: center;

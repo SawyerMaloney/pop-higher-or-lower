@@ -167,6 +167,9 @@ export default function App() {
   const [dailyDuration, setDailyDuration] = useState<number | null>(null);
   const [dailyAttemptsUsed, setDailyAttemptsUsed] = useState(0);
   const [dailyAttemptRows, setDailyAttemptRows] = useState<DailyAttemptRun[]>([]);
+  // Missed-set game-over sheet dismissed via ×: board shows faded tiles
+  // with a centered Play again on top (see .pair.ended).
+  const [endedReplay, setEndedReplay] = useState(false);
   const [copiedShare, setCopiedShare] = useState(false);
   const [showDailyInfo, setShowDailyInfo] = useState(false);
   const [setsList, setSetsList] = useState<SetOption[]>(FALLBACK_SETS);
@@ -236,6 +239,7 @@ export default function App() {
       setLoading(true);
       setError(null);
       setGameOver(false);
+      setEndedReplay(false);
       setScore(0);
       setLocked(false);
       setSaveMessage(null);
@@ -804,7 +808,7 @@ export default function App() {
         </div>
       )}
 
-      <main className="pair">
+      <main className={`pair${endedReplay ? " ended" : ""}`}>
         {slots.length === 0 && (
           <div className="pair-message">
             {loading ? "Loading…" : "No countries loaded."}
@@ -832,6 +836,15 @@ export default function App() {
             </span>
           </button>
         ))}
+        {endedReplay && (
+          <button
+            type="button"
+            className="ended-replay"
+            onClick={() => void loadSession("play_again", "free")}
+          >
+            Play again
+          </button>
+        )}
       </main>
 
       {showHowToPlay && (
@@ -969,7 +982,10 @@ export default function App() {
                 className="sheet-close"
                 aria-label="Close"
                 title="Close"
-                onClick={() => setGameOver(false)}
+                onClick={() => {
+                  setGameOver(false);
+                  setEndedReplay(true);
+                }}
               >
                 ×
               </button>
