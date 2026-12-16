@@ -39,6 +39,7 @@ def add_country(
     population: int,
     flag_file_path: str,
     continent: str | None = None,
+    area_km2: int | None = None,
 ) -> Country:
     """Insert a country and flush. Raises IntegrityError if name is taken."""
     cleaned = name.strip()
@@ -54,6 +55,7 @@ def add_country(
         population=population,
         flag_file_path=flag_file_path.strip(),
         continent=continent.strip() if continent else None,
+        area_km2=area_km2,
     )
     db.add(country)
     db.flush()

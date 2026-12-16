@@ -14,7 +14,7 @@ from app.routers.game import router as game_router
 from app.routers.internal import router as internal_router
 from app.routers.scores import router as scores_router
 from app.routers.telemetry import router as telemetry_router
-from app.seed import backfill_continents, seed_countries_if_empty
+from app.seed import backfill_africa, backfill_continents, seed_countries_if_empty
 
 BASE_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = BASE_DIR.parent
@@ -28,6 +28,7 @@ async def lifespan(app: FastAPI):
     try:
         seed_countries_if_empty(db)
         backfill_continents(db)
+        backfill_africa(db)
     finally:
         db.close()
     yield

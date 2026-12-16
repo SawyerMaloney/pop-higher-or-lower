@@ -81,6 +81,13 @@ game-over overlay).
   pairs, minus any since answered correctly) appears in the picker once
   its pool reaches 10 countries; its scores are tagged but unranked —
   it has no leaderboard.
+- **Africa game (data layer)** — same DB: `countries.area_km2` plus an
+  `africa_hints` table (region, geography, split neighbor lists, nearest
+  for islands), seeded on startup from `africa_hints.json` (54 rows,
+  area-descending). DAO in `app/dao/africa.py`, stateless service
+  lookups in `app/services/africa.py` (ranked list with all hints,
+  by-rank/by-name, next-country, next-guess check). No routes, frontend,
+  or guess recording yet.
 - **Countries table** — seeded from `countries.json` on startup when empty
   (`app/seed.py`).
 - **Telemetry** (`app/models.py` `Event`, `app/routers/telemetry.py`) — an

@@ -41,14 +41,15 @@ def main() -> None:
     from app.services import daily
     from app.db import SessionLocal, init_db
     from app.models import Country, DailyAttempt
-    from app.seed import backfill_continents, seed_countries_if_empty
+    from app.seed import backfill_africa, backfill_continents, seed_countries_if_empty
 
     init_db()
     db = SessionLocal()
     try:
         seeded = seed_countries_if_empty(db)
         backfilled = backfill_continents(db)
-        print(f"countries seeded: {seeded}, continents backfilled: {backfilled}")
+        africa_backfilled = backfill_africa(db)
+        print(f"countries seeded: {seeded}, continents backfilled: {backfilled}, africa backfilled: {africa_backfilled}")
 
         for name, streak, set_slug in DEMO_SCORES:
             services.record_game_over(db, name, streak, set_slug=set_slug)

@@ -56,7 +56,7 @@ def _ensure_columns() -> None:
     from sqlalchemy import inspect, text
 
     wanted = {
-        "countries": {"continent": "VARCHAR(32)"},
+        "countries": {"continent": "VARCHAR(32)", "area_km2": "INTEGER"},
         "scores": {"set_slug": "VARCHAR(32)"},
     }
     insp = inspect(engine)

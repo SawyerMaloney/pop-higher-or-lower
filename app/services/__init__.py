@@ -11,6 +11,8 @@ from app.services.game import (GuessResult, _recently_departed_ids, difficulty_b
 
 from app.services.scores import (record_game_over, get_leaderboard, leaderboard_window_start, get_leaderboard_window, LEADERBOARD_WINDOWS, MAX_LEADERBOARD_LIMIT)
 
+from app.services.africa import (AfricaCountryData, list_africa_countries, get_africa_country_by_rank, get_africa_country_by_name, get_next_country, is_correct_next_guess)
+
 from app.services.telemetry import (record_client_event, get_event_log, list_event_types, CLIENT_EVENT_TYPES)
 
 from app.services.admin import (_validate_pagination, PlayerSummary, PlayerDetail, search_players, get_player_detail, update_player, delete_player, search_scores, get_score_detail, update_score, delete_score, MAX_PAGE_LIMIT)
