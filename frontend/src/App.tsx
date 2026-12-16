@@ -771,21 +771,25 @@ export default function App() {
             ?
           </button>
           {mode === "daily" ? (
-            dailyAttempt && !dailyAttempt.ranked ? (
+            dailyAttempt ? (
               <button
                 type="button"
-                className="score-pill practice-pill"
+                className={
+                  dailyAttempt.ranked ? "score-pill" : "score-pill practice-pill"
+                }
                 aria-label="View leaderboard"
                 onClick={() => {
                   void loadDailyBoard();
                   setShowDailyBoard(true);
                 }}
               >
-                {`${score}/${dailyAttempt?.totalPairs ?? dailyTheme?.pair_count ?? "?"} · Practice`}
+                {`${score}/${dailyAttempt.totalPairs}${
+                  dailyAttempt.ranked ? "" : " · Practice"
+                }`}
               </button>
             ) : (
               <div className="score-pill">
-                {`${score}/${dailyAttempt?.totalPairs ?? dailyTheme?.pair_count ?? "?"}`}
+                {`${score}/${dailyTheme?.pair_count ?? "?"}`}
               </div>
             )
           ) : (
