@@ -52,6 +52,8 @@ export default function AfricaGame() {
   const [state, setState] = useState<AfricaGameState | null>(null);
   const [pool, setPool] = useState<AfricaCountryOption[]>([]);
   const [guessText, setGuessText] = useState("");
+  const [listOpen, setListOpen] = useState(false);
+  const [highlight, setHighlight] = useState(-1);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -105,6 +107,16 @@ export default function AfricaGame() {
     (c) => normalizeName(c.name) === normalizeName(guessText),
   );
 
+  const filteredPool = pool.filter((c) =>
+    normalizeName(c.name).includes(normalizeName(guessText)),
+  );
+
+  function pickSuggestion(name: string) {
+    setGuessText(name);
+    setListOpen(false);
+    setHighlight(-1);
+  }
+
   async function onGuess() {
     if (!state || !matchedCountry || busy || complete) return;
     setBusy(true);
@@ -113,6 +125,8 @@ export default function AfricaGame() {
       const next = await guessAfrica(state.game_id, visitorId, matchedCountry.country_id);
       applyState(next);
       setGuessText("");
+      setListOpen(false);
+      setHighlight(-1);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Guess failed");
     } finally {
@@ -222,28 +236,90 @@ export default function AfricaGame() {
                 className="africa-guess-row"
                 onSubmit={(e) => {
                   e.preventDefault();
+                  if (listOpen && highlight >= 0 && filteredPool[highlight]) {
+                    pickSuggestion(filteredPool[highlight].name);
+                    return;
+                  }
                   void onGuess();
                 }}
               >
-                <input
-                  aria-label="Next country"
-                  type="text"
-                  list="africa-countries"
-                  placeholder="Type a country…"
-                  autoComplete="off"
-                  value={guessText}
-                  disabled={busy || complete}
-                  onChange={(e) => setGuessText(e.target.value)}
-                />
-                <datalist id="africa-countries">
-                  {pool.map((c) => (
-                    <option key={c.country_id} value={c.name} />
-                  ))}
-                </datalist>
+                <div className="africa-suggest-wrap">
+                  <input
+                    aria-label="Next country"
+                    type="text"
+                    placeholder="Type a country…"
+                    autoComplete="off"
+                    role="combobox"
+                    aria-expanded={listOpen}
+                    aria-controls="africa-suggestions"
+                    value={guessText}
+                    disabled={busy || complete}
+                    onChange={(e) => {
+                      setGuessText(e.target.value);
+                      setListOpen(true);
+                      const q = normalizeName(e.target.value);
+                      setHighlight(
+                        pool.some((c) => normalizeName(c.name).includes(q)) ? 0 : -1,
+                      );
+                    }}
+                    onFocus={() => setListOpen(true)}
+                    onBlur={() => setListOpen(false)}
+                    onKeyDown={(e) => {
+                      if (e.key === "ArrowDown") {
+                        e.preventDefault();
+                        setListOpen(true);
+                        setHighlight((h) =>
+                          filteredPool.length
+                            ? Math.min(h + 1, filteredPool.length - 1)
+                            : h,
+                        );
+                      } else if (e.key === "ArrowUp") {
+                        e.preventDefault();
+                        setHighlight((h) => Math.max(h - 1, 0));
+                      } else if (e.key === "Escape") {
+                        setListOpen(false);
+                      } else if (e.key === "Enter") {
+                        // Explicit: implicit form submission is blocked
+                        // while the Guess button is disabled.
+                        e.preventDefault();
+                        if (listOpen && highlight >= 0 && filteredPool[highlight]) {
+                          pickSuggestion(filteredPool[highlight].name);
+                        } else {
+                          void onGuess();
+                        }
+                      }
+                    }}
+                  />
+                  {listOpen && filteredPool.length > 0 && (
+                    <ul
+                      id="africa-suggestions"
+                      className="africa-suggestions"
+                      role="listbox"
+                      aria-label="Country suggestions"
+                    >
+                      {filteredPool.map((c, i) => (
+                        <li
+                          key={c.country_id}
+                          role="option"
+                          aria-selected={i === highlight}
+                          className={i === highlight ? "highlighted" : undefined}
+                          onMouseDown={(e) => {
+                            e.preventDefault();
+                            pickSuggestion(c.name);
+                          }}
+                          onMouseEnter={() => setHighlight(i)}
+                        >
+                          {c.name}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
                 <button
-                  type="submit"
+                  type="button"
                   className="africa-button"
                   disabled={busy || complete || !matchedCountry}
+                  onClick={() => void onGuess()}
                 >
                   Guess
                 </button>

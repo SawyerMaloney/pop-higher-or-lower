@@ -69,8 +69,42 @@
   margin-bottom: 0.6rem;
 }
 
-.africa-guess-row input {
+.africa-suggest-wrap {
+  position: relative;
   flex: 1;
+  min-width: 0;
+}
+
+.africa-suggestions {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  max-height: 240px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0.3rem;
+  list-style: none;
+  background: #fff;
+  border: 2px dotted #b9cdb2;
+  border-radius: 16px;
+  box-shadow: 0 10px 24px rgb(30 43 33 / 0.18);
+  z-index: 20;
+}
+
+.africa-suggestions li {
+  padding: 0.5rem 0.7rem;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.africa-suggestions li.highlighted {
+  background: #e4ecdd;
+}
+
+.africa-guess-row input {
+  width: 100%;
+  box-sizing: border-box;
   min-width: 0;
   font: inherit;
   padding: 0.55rem 0.7rem;
