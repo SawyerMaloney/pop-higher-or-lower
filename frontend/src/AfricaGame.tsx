@@ -34,6 +34,14 @@ const HINT_LABELS: Record<string, string> = {
   nearest: "Nearest",
 };
 
+function normalizeName(name: string): string {
+  return name
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .toLowerCase();
+}
+
 function formatHintValue(value: unknown): string {
   if (Array.isArray(value)) return value.join(", ");
   return String(value);
@@ -43,7 +51,7 @@ export default function AfricaGame() {
   const [visitorId] = useState(getOrCreateVisitorId);
   const [state, setState] = useState<AfricaGameState | null>(null);
   const [pool, setPool] = useState<AfricaCountryOption[]>([]);
-  const [selected, setSelected] = useState("");
+  const [guessText, setGuessText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -93,14 +101,18 @@ export default function AfricaGame() {
 
   const complete = state?.status === "complete";
 
+  const matchedCountry = pool.find(
+    (c) => normalizeName(c.name) === normalizeName(guessText),
+  );
+
   async function onGuess() {
-    if (!state || !selected || busy || complete) return;
+    if (!state || !matchedCountry || busy || complete) return;
     setBusy(true);
     setError(null);
     try {
-      const next = await guessAfrica(state.game_id, visitorId, Number(selected));
+      const next = await guessAfrica(state.game_id, visitorId, matchedCountry.country_id);
       applyState(next);
-      setSelected("");
+      setGuessText("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Guess failed");
     } finally {
@@ -132,7 +144,7 @@ export default function AfricaGame() {
         // ignore
       }
       applyState(await startAfricaGame(visitorId));
-      setSelected("");
+      setGuessText("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to start a new game");
     } finally {
@@ -206,29 +218,39 @@ export default function AfricaGame() {
 
             <section className="africa-panel" aria-label="Guess">
               <h2>Next country</h2>
-              <div className="africa-guess-row">
-                <select
+              <form
+                className="africa-guess-row"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void onGuess();
+                }}
+              >
+                <input
                   aria-label="Next country"
-                  value={selected}
+                  type="text"
+                  list="africa-countries"
+                  placeholder="Type a country…"
+                  autoComplete="off"
+                  value={guessText}
                   disabled={busy || complete}
-                  onChange={(e) => setSelected(e.target.value)}
-                >
-                  <option value="">Choose a country…</option>
+                  onChange={(e) => setGuessText(e.target.value)}
+                />
+                <datalist id="africa-countries">
                   {pool.map((c) => (
-                    <option key={c.country_id} value={c.country_id}>
-                      {c.name}
-                    </option>
+                    <option key={c.country_id} value={c.name} />
                   ))}
-                </select>
+                </datalist>
                 <button
-                  type="button"
+                  type="submit"
                   className="africa-button"
-                  disabled={busy || complete || !selected}
-                  onClick={() => void onGuess()}
+                  disabled={busy || complete || !matchedCountry}
                 >
                   Guess
                 </button>
-              </div>
+              </form>
+              {guessText.trim() && !matchedCountry && (
+                <p className="africa-empty">Pick a country from the list.</p>
+              )}
               {state.current_step.wrong_guesses.length > 0 && (
                 <p className="africa-wrong">
                   Already tried on this one:{" "}
