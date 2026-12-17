@@ -142,6 +142,9 @@ def test_africa_game_flow_wrong_hint_correct(db_session):
         db_session, state.game_id, "visitor-g1", by_name["Sudan"].country_id
     )
     assert state.current_rank == 1
+    # The miss auto-revealed the next hint (level 1 -> 2: geography).
+    assert state.current_step.hint_level == 2
+    assert state.current_step.hints["geography"]
     assert state.current_step.wrong_guesses == ["Sudan"]
     assert state.last_guess is not None
     assert state.last_guess.guessed_country == "Sudan" and state.last_guess.correct is False
@@ -206,6 +209,28 @@ def test_africa_game_completion(db_session):
     assert again == state
 
 
+def test_wrong_guesses_auto_reveal_hints_to_cap_then_answer(db_session):
+    by_name = _seeded(db_session)
+    state = services.start_africa_game(db_session, "visitor-g4")
+    wrong_names = ["Sudan", "Libya", "Chad", "Niger", "Mali"]
+    for i, name in enumerate(wrong_names, start=1):
+        state = services.submit_africa_guess(
+            db_session, state.game_id, "visitor-g4", by_name[name].country_id
+        )
+        assert state.current_step.hint_level == min(i, 4)
+    assert state.current_step.wrong_guesses == wrong_names
+    assert services.reveal_africa_answer(db_session, state.game_id, "visitor-g4") == "Algeria"
+
+    # Fresh game: answer unavailable before all hints revealed.
+    fresh = services.start_africa_game(db_session, "visitor-g5")
+    try:
+        services.reveal_africa_answer(db_session, fresh.game_id, "visitor-g5")
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("answer must be gated on full hint reveal")
+
+
 def test_africa_api_flow(db_session, client):
     by_name = _seeded(db_session)
 
@@ -244,6 +269,19 @@ def test_africa_api_flow(db_session, client):
     status = client.get(f"/api/africa/games/{game_id}", params={"visitor_id": "api-v1"})
     assert status.status_code == 200
     assert status.json() == right.json()
+
+    # Answer is gated until all four hints are revealed.
+    early = client.post(
+        f"/api/africa/games/{game_id}/answer", json={"visitor_id": "api-v1"}
+    )
+    assert early.status_code == 422
+    for _ in range(4):
+        client.post(f"/api/africa/games/{game_id}/hint", json={"visitor_id": "api-v1"})
+    revealed = client.post(
+        f"/api/africa/games/{game_id}/answer", json={"visitor_id": "api-v1"}
+    )
+    assert revealed.status_code == 200
+    assert revealed.json() == {"answer": "DR Congo"}
 
     missing = client.get(f"/api/africa/games/{game_id}", params={"visitor_id": "nope"})
     assert missing.status_code == 404

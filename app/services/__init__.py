@@ -11,7 +11,7 @@ from app.services.game import (GuessResult, _recently_departed_ids, difficulty_b
 
 from app.services.scores import (record_game_over, get_leaderboard, leaderboard_window_start, get_leaderboard_window, LEADERBOARD_WINDOWS, MAX_LEADERBOARD_LIMIT)
 
-from app.services.africa import (AfricaCountryData, AfricaGameStateData, AfricaLastGuessData, AfricaStepData, list_africa_countries, get_africa_country_by_rank, get_africa_country_by_name, get_next_country, is_correct_next_guess, start_africa_game, get_africa_game_state, submit_africa_guess, reveal_next_africa_hint, MAX_HINT_LEVEL)
+from app.services.africa import (AfricaCountryData, AfricaGameStateData, AfricaLastGuessData, AfricaStepData, list_africa_countries, get_africa_country_by_rank, get_africa_country_by_name, get_next_country, is_correct_next_guess, start_africa_game, get_africa_game_state, submit_africa_guess, reveal_next_africa_hint, reveal_africa_answer, MAX_HINT_LEVEL)
 
 from app.services.telemetry import (record_client_event, get_event_log, list_event_types, CLIENT_EVENT_TYPES)
 

@@ -3,6 +3,7 @@ import {
   getAfricaCountries,
   getAfricaGame,
   guessAfrica,
+  revealAfricaAnswer,
   revealAfricaHint,
   startAfricaGame,
 } from "./api/client";
@@ -56,6 +57,8 @@ export default function AfricaGame() {
   const [highlight, setHighlight] = useState(-1);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [answer, setAnswer] = useState<string | null>(null);
+  const [autoHint, setAutoHint] = useState(false);
 
   const applyState = (next: AfricaGameState) => {
     setState(next);
@@ -103,6 +106,11 @@ export default function AfricaGame() {
 
   const complete = state?.status === "complete";
 
+  // A peeked answer belongs to one step only.
+  useEffect(() => {
+    setAnswer(null);
+  }, [state?.current_rank]);
+
   const matchedCountry = pool.find(
     (c) => normalizeName(c.name) === normalizeName(guessText),
   );
@@ -121,8 +129,14 @@ export default function AfricaGame() {
     if (!state || !matchedCountry || busy || complete) return;
     setBusy(true);
     setError(null);
+    const prevLevel = state.current_step.hint_level;
     try {
       const next = await guessAfrica(state.game_id, visitorId, matchedCountry.country_id);
+      setAutoHint(
+        next.last_guess !== null &&
+          !next.last_guess.correct &&
+          next.current_step.hint_level > prevLevel,
+      );
       applyState(next);
       setGuessText("");
       setListOpen(false);
@@ -139,9 +153,24 @@ export default function AfricaGame() {
     setBusy(true);
     setError(null);
     try {
+      setAutoHint(false);
       applyState(await revealAfricaHint(state.game_id, visitorId));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Hint failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onShowAnswer() {
+    if (!state || busy || complete) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await revealAfricaAnswer(state.game_id, visitorId);
+      setAnswer(res.answer);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to reveal the answer");
     } finally {
       setBusy(false);
     }
@@ -158,6 +187,8 @@ export default function AfricaGame() {
         // ignore
       }
       applyState(await startAfricaGame(visitorId));
+      setAnswer(null);
+      setAutoHint(false);
       setGuessText("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to start a new game");
@@ -202,7 +233,7 @@ export default function AfricaGame() {
               <p className="africa-feedback" role="status">
                 {state.last_guess.correct
                   ? `Correct: ${state.last_guess.guessed_country}`
-                  : `Not ${state.last_guess.guessed_country}.`}
+                  : `Not ${state.last_guess.guessed_country}.${autoHint ? " Hint revealed." : ""}`}
               </p>
             )}
 
@@ -228,6 +259,17 @@ export default function AfricaGame() {
               >
                 Hint ({state.current_step.hint_level}/4)
               </button>
+              {state.current_step.hint_level >= 4 && (
+                <button
+                  type="button"
+                  className="africa-button africa-button-show-answer"
+                  disabled={busy || complete}
+                  onClick={() => void onShowAnswer()}
+                >
+                  Show answer
+                </button>
+              )}
+              {answer && <p className="africa-answer">Answer: {answer}</p>}
             </section>
 
             <section className="africa-panel" aria-label="Guess">

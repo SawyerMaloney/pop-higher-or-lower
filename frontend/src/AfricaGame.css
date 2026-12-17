@@ -149,6 +149,23 @@
   }
 }
 
+.africa-button-show-answer {
+  margin-left: 0.6rem;
+  background: #b14e22;
+}
+
+@media (hover: hover) {
+  .africa-button-show-answer:hover:not(:disabled) {
+    background: #9a421c;
+  }
+}
+
+.africa-answer {
+  margin: 0.7rem 0 0;
+  font-weight: 700;
+  color: #b14e22;
+}
+
 .africa-wrong {
   margin: 0 0 0.6rem;
   color: #b14e22;

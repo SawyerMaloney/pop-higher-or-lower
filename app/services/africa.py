@@ -249,6 +249,12 @@ def submit_africa_guess(
             correct=correct,
             hint_level=game.hint_level,
         )
+        if not correct and game.hint_level < MAX_HINT_LEVEL:
+            # A miss automatically uncovers the next hint.
+            dao.update_africa_game_progress(
+                db, game, current_country_id=game.current_country_id,
+                hint_level=game.hint_level + 1, status=game.status,
+            )
         if correct:
             nxt = get_africa_country_by_rank(db, current.area_rank + 1)
             if nxt is None:
@@ -266,6 +272,21 @@ def submit_africa_guess(
         db.rollback()
         raise
     return _build_state(db, game)
+
+
+def reveal_africa_answer(db: Session, game_id: str, visitor_id: str) -> str:
+    """The current target's name — only once every hint is uncovered.
+
+    Peeking doesn't record anything or advance the game; the player
+    still submits the name as a guess to move on.
+    """
+    game = _load_game(db, game_id, visitor_id)
+    if game.status == "complete" or game.hint_level < MAX_HINT_LEVEL:
+        raise ValueError("the answer is available only after all hints are revealed")
+    for country in list_africa_countries(db):
+        if country.country_id == game.current_country_id:
+            return country.name
+    raise LookupError("africa game not found")
 
 
 def reveal_next_africa_hint(

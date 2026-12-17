@@ -254,6 +254,10 @@ class AfricaHintRequest(BaseModel):
     visitor_id: VisitorId
 
 
+class AfricaAnswerResponse(BaseModel):
+    answer: str
+
+
 class AfricaLastGuess(BaseModel):
     guessed_country: str
     correct: bool

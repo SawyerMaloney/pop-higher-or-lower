@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app import services
 from app.db import get_db
 from app.schemas import (
+    AfricaAnswerResponse,
     AfricaCountryOption,
     AfricaGameStateResponse,
     AfricaGuessRequest,
@@ -90,6 +91,19 @@ def submit_guess(
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return _to_state(data)
+
+
+@router.post("/games/{game_id}/answer", response_model=AfricaAnswerResponse)
+def reveal_answer(
+    game_id: str, payload: AfricaHintRequest, db: Session = Depends(get_db)
+):
+    try:
+        answer = services.reveal_africa_answer(db, game_id, payload.visitor_id)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return AfricaAnswerResponse(answer=answer)
 
 
 @router.post("/games/{game_id}/hint", response_model=AfricaGameStateResponse)

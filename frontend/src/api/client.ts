@@ -58,6 +58,19 @@ export async function guessAfrica(
   );
 }
 
+export async function revealAfricaAnswer(
+  gameId: string,
+  visitorId: string,
+): Promise<{ answer: string }> {
+  return parseJson<{ answer: string }>(
+    await fetch(`/api/africa/games/${gameId}/answer`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ visitor_id: visitorId }),
+    }),
+  );
+}
+
 export async function revealAfricaHint(
   gameId: string,
   visitorId: string,

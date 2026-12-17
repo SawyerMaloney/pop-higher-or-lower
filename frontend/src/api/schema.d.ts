@@ -303,6 +303,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/africa/games/{game_id}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reveal Answer */
+        post: operations["reveal_answer_api_africa_games__game_id__answer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/africa/games/{game_id}/hint": {
         parameters: {
             query?: never;
@@ -603,6 +620,11 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AfricaAnswerResponse */
+        AfricaAnswerResponse: {
+            /** Answer */
+            answer: string;
+        };
         /** AfricaCountryOption */
         AfricaCountryOption: {
             /** Country Id */
@@ -1538,6 +1560,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AfricaGameStateResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reveal_answer_api_africa_games__game_id__answer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AfricaHintRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AfricaAnswerResponse"];
                 };
             };
             /** @description Validation Error */
