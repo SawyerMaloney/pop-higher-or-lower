@@ -509,6 +509,8 @@ input {
 }
 
 input[type="text"] {
+  /* 16px minimum: iOS Safari auto-zooms on focus below this size. */
+  font-size: 16px;
   width: min(300px, 72vw);
   background: #fff;
   border: 1px solid #c9d8c3;
