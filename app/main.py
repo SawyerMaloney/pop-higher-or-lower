@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app import services
 from app.db import SessionLocal, get_db, init_db
+from app.routers.africa import router as africa_router
 from app.routers.daily import router as daily_router
 from app.routers.game import router as game_router
 from app.routers.internal import router as internal_router
@@ -38,6 +39,7 @@ app = FastAPI(title="pop-higher-or-lower", lifespan=lifespan)
 app.include_router(scores_router)
 app.include_router(game_router)
 app.include_router(daily_router)
+app.include_router(africa_router)
 app.include_router(telemetry_router)
 app.include_router(internal_router)
 app.mount("/flags", StaticFiles(directory=PROJECT_ROOT / "flags"), name="flags")
@@ -59,6 +61,16 @@ if (FRONTEND_DIST / "assets").is_dir():
     )
 
 templates = Jinja2Templates(directory=BASE_DIR / "templates")
+
+
+@app.get("/africa")
+def africa_home():
+    """Serve the SPA shell; the frontend renders the Africa game page
+    when the path starts with /africa."""
+    index_html = FRONTEND_DIST / "index.html"
+    if index_html.is_file():
+        return FileResponse(index_html)
+    raise HTTPException(status_code=503, detail="frontend not built")
 
 
 @app.get("/")

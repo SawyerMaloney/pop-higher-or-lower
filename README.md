@@ -86,8 +86,11 @@ game-over overlay).
   for islands), seeded on startup from `africa_hints.json` (54 rows,
   area-descending). DAO in `app/dao/africa.py`, stateless service
   lookups in `app/services/africa.py` (ranked list with all hints,
-  by-rank/by-name, next-country, next-guess check). No routes, frontend,
-  or guess recording yet.
+  by-rank/by-name, next-country, next-guess check). Game state is
+  server-held (`africa_games`/`africa_guesses`): `POST /api/africa/games`,
+  `GET /api/africa/games/{id}` (bootstrap), `.../guess`, `.../hint`.
+  Basic frontend at `/africa`: previous correct guesses, progressive
+  hints, dropdown guess entry.
 - **Countries table** — seeded from `countries.json` on startup when empty
   (`app/seed.py`).
 - **Telemetry** (`app/models.py` `Event`, `app/routers/telemetry.py`) — an

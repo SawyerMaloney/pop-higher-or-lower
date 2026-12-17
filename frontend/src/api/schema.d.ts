@@ -95,7 +95,8 @@ export interface paths {
         };
         /**
          * List Sets
-         * @description Playable continent sets (plus World) with country counts.
+         * @description Playable sets (World, continents, and the visitor's Second Looks
+         *     pool when it has enough countries) with country counts.
          */
         get: operations["list_sets_api_game_sets_get"];
         put?: never;
@@ -225,6 +226,94 @@ export interface paths {
         get: operations["daily_leaderboard_api_game_daily_leaderboard_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/africa/countries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Countries
+         * @description Guessable pool (id + name only — no ranks or hints).
+         */
+        get: operations["list_countries_api_africa_countries_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/africa/games": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start Game */
+        post: operations["start_game_api_africa_games_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/africa/games/{game_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Game State */
+        get: operations["get_game_state_api_africa_games__game_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/africa/games/{game_id}/guess": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit Guess */
+        post: operations["submit_guess_api_africa_games__game_id__guess_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/africa/games/{game_id}/hint": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reveal Hint */
+        post: operations["reveal_hint_api_africa_games__game_id__hint_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -472,6 +561,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/africa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Africa Home
+         * @description Serve the SPA shell; the frontend renders the Africa game page
+         *     when the path starts with /africa.
+         */
+        get: operations["africa_home_africa_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/": {
         parameters: {
             query?: never;
@@ -493,6 +603,63 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AfricaCountryOption */
+        AfricaCountryOption: {
+            /** Country Id */
+            country_id: number;
+            /** Name */
+            name: string;
+        };
+        /** AfricaCurrentStep */
+        AfricaCurrentStep: {
+            /** Hint Level */
+            hint_level: number;
+            /** Wrong Guesses */
+            wrong_guesses?: string[];
+            /** Hints */
+            hints?: {
+                [key: string]: unknown;
+            };
+        };
+        /** AfricaGameStateResponse */
+        AfricaGameStateResponse: {
+            /** Game Id */
+            game_id: string;
+            /** Status */
+            status: string;
+            /** Current Rank */
+            current_rank: number;
+            /** Total Countries */
+            total_countries: number;
+            /** Correct Countries */
+            correct_countries?: string[];
+            current_step: components["schemas"]["AfricaCurrentStep"];
+            last_guess?: components["schemas"]["AfricaLastGuess"] | null;
+        };
+        /** AfricaGuessRequest */
+        AfricaGuessRequest: {
+            /** Visitor Id */
+            visitor_id: string;
+            /** Guessed Country Id */
+            guessed_country_id: number;
+        };
+        /** AfricaHintRequest */
+        AfricaHintRequest: {
+            /** Visitor Id */
+            visitor_id: string;
+        };
+        /** AfricaLastGuess */
+        AfricaLastGuess: {
+            /** Guessed Country */
+            guessed_country: string;
+            /** Correct */
+            correct: boolean;
+        };
+        /** AfricaStartRequest */
+        AfricaStartRequest: {
+            /** Visitor Id */
+            visitor_id: string;
+        };
         /** Body_delete_score_internal_scores__score_id__delete_post */
         Body_delete_score_internal_scores__score_id__delete_post: {
             /** Return To */
@@ -1038,7 +1205,9 @@ export interface operations {
     };
     list_sets_api_game_sets_get: {
         parameters: {
-            query?: never;
+            query?: {
+                visitor_id?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -1052,6 +1221,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SetRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -1239,6 +1417,162 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DailyLeaderboardEntry"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_countries_api_africa_countries_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AfricaCountryOption"][];
+                };
+            };
+        };
+    };
+    start_game_api_africa_games_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AfricaStartRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AfricaGameStateResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_game_state_api_africa_games__game_id__get: {
+        parameters: {
+            query: {
+                visitor_id: string;
+            };
+            header?: never;
+            path: {
+                game_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AfricaGameStateResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_guess_api_africa_games__game_id__guess_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AfricaGuessRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AfricaGameStateResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reveal_hint_api_africa_games__game_id__hint_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AfricaHintRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AfricaGameStateResponse"];
                 };
             };
             /** @description Validation Error */
@@ -1684,6 +2018,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    africa_home_africa_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
         };

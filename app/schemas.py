@@ -230,6 +230,51 @@ class DailyLeaderboardEntry(BaseModel):
     finished_at: datetime
 
 
+class AfricaCountryOption(BaseModel):
+    country_id: int
+    name: str
+
+
+class AfricaStartRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    visitor_id: VisitorId
+
+
+class AfricaGuessRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    visitor_id: VisitorId
+    guessed_country_id: int
+
+
+class AfricaHintRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    visitor_id: VisitorId
+
+
+class AfricaLastGuess(BaseModel):
+    guessed_country: str
+    correct: bool
+
+
+class AfricaCurrentStep(BaseModel):
+    hint_level: int = Field(ge=0, le=4)
+    wrong_guesses: list[str] = Field(default_factory=list)
+    hints: dict[str, Any] = Field(default_factory=dict)
+
+
+class AfricaGameStateResponse(BaseModel):
+    game_id: str
+    status: str  # "in_progress" | "complete"
+    current_rank: int = Field(ge=1)
+    total_countries: int = Field(ge=1)
+    correct_countries: list[str] = Field(default_factory=list)
+    current_step: AfricaCurrentStep
+    last_guess: AfricaLastGuess | None = None
+
+
 class EventRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

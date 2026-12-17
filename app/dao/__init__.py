@@ -8,7 +8,7 @@ add_score_for_player atomically. `from app import dao` keeps working.
 
 from app.dao.countries import (count_countries, count_countries_by_continent, get_country, get_country_by_name, list_countries, add_country, get_random_countries)
 
-from app.dao.africa import (list_africa_countries_by_area, get_africa_hint, list_africa_hints, upsert_africa_hint)
+from app.dao.africa import (list_africa_countries_by_area, get_africa_hint, list_africa_hints, upsert_africa_hint, add_africa_game, get_africa_game, update_africa_game_progress, add_africa_guess, list_africa_guesses)
 
 from app.dao.daily_attempts import (add_daily_attempt, get_daily_attempt, get_ranked_daily_attempt, list_attempts_for_visitor, list_attempts_for_date, update_daily_progress, set_daily_player_name, list_daily_perfects, list_daily_finished_ranked)
 

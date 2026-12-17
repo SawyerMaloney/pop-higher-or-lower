@@ -18,6 +18,58 @@ export type DailyNameResponse = components["schemas"]["DailyNameResponse"];
 export type DailyLeaderboardEntry = components["schemas"]["DailyLeaderboardEntry"];
 export type DailyThemePublic = components["schemas"]["DailyThemePublic"];
 export type SetRead = components["schemas"]["SetRead"];
+export type AfricaCountryOption = components["schemas"]["AfricaCountryOption"];
+export type AfricaGameState = components["schemas"]["AfricaGameStateResponse"];
+
+export async function getAfricaCountries(): Promise<AfricaCountryOption[]> {
+  return parseJson<AfricaCountryOption[]>(await fetch("/api/africa/countries"));
+}
+
+export async function startAfricaGame(visitorId: string): Promise<AfricaGameState> {
+  return parseJson<AfricaGameState>(
+    await fetch("/api/africa/games", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ visitor_id: visitorId }),
+    }),
+  );
+}
+
+export async function getAfricaGame(
+  gameId: string,
+  visitorId: string,
+): Promise<AfricaGameState> {
+  return parseJson<AfricaGameState>(
+    await fetch(`/api/africa/games/${gameId}?visitor_id=${encodeURIComponent(visitorId)}`),
+  );
+}
+
+export async function guessAfrica(
+  gameId: string,
+  visitorId: string,
+  guessedCountryId: number,
+): Promise<AfricaGameState> {
+  return parseJson<AfricaGameState>(
+    await fetch(`/api/africa/games/${gameId}/guess`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ visitor_id: visitorId, guessed_country_id: guessedCountryId }),
+    }),
+  );
+}
+
+export async function revealAfricaHint(
+  gameId: string,
+  visitorId: string,
+): Promise<AfricaGameState> {
+  return parseJson<AfricaGameState>(
+    await fetch(`/api/africa/games/${gameId}/hint`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ visitor_id: visitorId }),
+    }),
+  );
+}
 
 async function parseJson<T>(resp: Response): Promise<T> {
   if (!resp.ok) {
