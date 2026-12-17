@@ -140,7 +140,8 @@ Restart the backend after building the frontend so it mounts `/assets`.
 The production instance is this machine: uvicorn on `127.0.0.1:8000`
 behind a named Cloudflare Tunnel (`pop-game`), serving
 **https://population.deignan.dev** (the apex `deignan.dev` routes to the
-same service). Tunnel config and credentials live in `~/.cloudflared/`
+same service). **https://africa.deignan.dev** is the same tunnel/service
+with the Africa game at its root (also at `/africa` on the main domain). Tunnel config and credentials live in `~/.cloudflared/`
 (never commit them); the connector runs as the `pop-tunnel` user systemd
 service. This machine must stay on (and someone logged in after a
 reboot) for the site to be up.
