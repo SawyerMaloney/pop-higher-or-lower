@@ -73,7 +73,7 @@ game-over overlay).
   hamburger button beside the streak pill; the picker lists each set as a
   tile with its continent outline (`GET /api/game/sets` for counts,
   outlines served from `frontend/public/continents/`). The pool filters
-  the difficulty-band draw and caps the session cooldown at pool_size//3;
+  the flat-random draw and caps the session cooldown at pool_size//3;
   set runs are tagged `set_slug` on scores/events but share the
   leaderboards. Continents are assigned per country in `countries.json`
   (`continent` field, carried forward by `build_countries.py`). A
@@ -160,8 +160,9 @@ game (`tests/test_game.py`), and telemetry/internal auth
 (`tests/test_internal_admin.py`), and cooldown selection
 (`tests/test_cooldown.py`), and metrics/internal
 (`tests/test_metrics.py`), leaderboard windows
-(`tests/test_leaderboard_windows.py`), difficulty scaling
-(`tests/test_difficulty.py`), daily mode (`tests/test_daily.py`) — 87 tests.
+(`tests/test_leaderboard_windows.py`), flat replacement draws +
+cooldown (`tests/test_flat_draws.py`, `tests/test_cooldown.py`), daily
+mode (`tests/test_daily.py`) — 110 tests.
 Fixtures in `tests/conftest.py` give every test a fresh SQLite file in a
 temp directory (via `tmp_path`) and override the `get_db` dependency, so
 tests never touch the real `app.db`.

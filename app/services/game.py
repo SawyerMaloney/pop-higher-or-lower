@@ -1,7 +1,6 @@
-"""Free-play engine: session start, guesses, replacement draws
-(difficulty band + departed-country cooldown), continent sets."""
+"""Free-play engine: session start, guesses, flat-random replacement
+draws (departed-country cooldown only), continent sets."""
 
-import math
 import uuid
 from collections import Counter
 from dataclasses import dataclass
@@ -24,21 +23,6 @@ from app.sets import (
 from app.services.core import resolve_pair
 
 RECENTLY_DEPARTED_COOLDOWN = 20
-
-# Difficulty scaling: the replacement is drawn within a symmetric
-# population-ratio band around the surviving country. The band starts at
-# +Infinity (any country) and shrinks with the streak toward +/-12%
-# (ratio 0.88..1.12) along an exponential curve, so early rounds have a
-# wide pool of candidates and late rounds force close calls.
-DIFFICULTY_MIN_RATIO = 0.12
-DIFFICULTY_DECAY = 0.12
-# Minimum number of in-band candidates required before accepting a draw;
-# below this the band widens x1.5 and retries (up to MAX_BAND_WIDENINGS).
-# Kept small: at the +/-12% floor the real 207-country pool has a median
-# of only ~6 in-band neighbours per anchor (14 anchors have none), so a
-# larger minimum would widen almost every late draw and defeat the floor.
-DIFFICULTY_MIN_CANDIDATES = 4
-DIFFICULTY_MAX_WIDENINGS = 6
 
 
 @dataclass(frozen=True)
@@ -90,61 +74,16 @@ def missed_country_ids(db: Session, visitor_id: str | None) -> list[int]:
     return sorted(pool)
 
 
-def difficulty_band_width(streak: int) -> float:
-    """Symmetric ratio width at a streak: inf at 0, -> DIFFICULTY_MIN_RATIO.
-
-    Exponential decay (half-life ~5.8 guesses) floored at the minimum:
-    s=1 -> 0.89, s=5 -> 0.55, s=10 -> 0.30, s=20 -> 0.12 (floor).
-    """
-    if streak <= 0:
-        return math.inf
-    return max(DIFFICULTY_MIN_RATIO, math.exp(-DIFFICULTY_DECAY * streak))
-
-
 def _draw_replacement(
     db: Session,
-    anchor: Country,
     exclude: set[int],
-    streak: int,
     continent: str | None = None,
     country_ids: list[int] | None = None,
 ) -> Country | None:
-    """Draw within the difficulty band around `anchor`'s population.
-
-    Widens the band (x1.5 per retry) when fewer than
-    DIFFICULTY_MIN_CANDIDATES in-band, non-excluded countries exist, so
-    the same close countries are not redrawn forever. Final fallback:
-    the plain cooldown draw.
-    """
-    width = difficulty_band_width(streak)
-    if math.isinf(width):
-        candidates = dao.get_random_countries(
-            db, limit=1, exclude_ids=exclude, continent=continent,
-            country_ids=country_ids,
-        )
-        return candidates[0] if candidates else None
-
-    widens = 0
-    while widens <= DIFFICULTY_MAX_WIDENINGS:
-        low = int(anchor.population / (1.0 + width))
-        high = int(anchor.population * (1.0 + width)) + 1
-        pool = dao.get_random_countries(
-            db, limit=1, exclude_ids=exclude, population_range=(low, high),
-            continent=continent, country_ids=country_ids,
-        )
-        if pool:
-            # Count probe: keep any in-band hit, but if the band is nearly
-            # empty the same few countries would recur; widen instead.
-            in_band = dao.get_random_countries(
-                db, limit=DIFFICULTY_MIN_CANDIDATES, exclude_ids=exclude,
-                population_range=(low, high), continent=continent,
-                country_ids=country_ids,
-            )
-            if len(in_band) >= DIFFICULTY_MIN_CANDIDATES or widens == DIFFICULTY_MAX_WIDENINGS:
-                return pool[0]
-        width *= 1.5
-        widens += 1
-
+    """Flat random draw from the pool (continent / explicit ids),
+    excluding `exclude`. No difficulty band: the population scale
+    should move freely round to round instead of orbiting the staying
+    country. """
     candidates = dao.get_random_countries(
         db, limit=1, exclude_ids=exclude, continent=continent,
         country_ids=country_ids,
@@ -253,11 +192,9 @@ def make_guess(
     not one of the last 20 countries to leave this session) is drawn to
     take the place of the country that has been on screen the longest, so
     a high-population incumbent cannot stay indefinitely and departed
-    countries cannot immediately resurface. The draw is also difficulty-
-    scaled: it comes from a population-ratio band around the staying
-    country that narrows as the streak grows (see difficulty_band_width),
-    widening back out if too few in-band candidates remain. Ties in time
-    on screen go to the loser. On a wrong guess, None.
+    countries cannot immediately resurface. The draw is flat random
+    from the pool (no difficulty band). Ties in time on screen go to
+    the loser. On a wrong guess, None.
     """
     if selected_rounds_on_screen < 0 or other_rounds_on_screen < 0:
         raise ValueError("rounds on screen must be >= 0")
@@ -289,7 +226,7 @@ def make_guess(
         else:
             longest_on_screen = other  # tie: the loser is replaced
         replaced_country_id = longest_on_screen.id
-        # The country that stays anchors the difficulty band for the draw.
+        # The country that stays; the incoming one is drawn flat-random.
         anchor = other if longest_on_screen is selected else selected
         # Session cooldown: don't resurrect recently departed countries.
         # In a continent set the pool may be smaller than the cooldown,
@@ -309,8 +246,7 @@ def make_guess(
             _recently_departed_ids(db, session_id, effective_cooldown)
         )
         replacement = _draw_replacement(
-            db, anchor, exclude, streak_before + 1, continent=continent,
-            country_ids=missed_ids,
+            db, exclude, continent=continent, country_ids=missed_ids
         )
         if replacement is None:
             candidates = dao.get_random_countries(
