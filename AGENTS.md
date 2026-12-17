@@ -3,6 +3,11 @@
 Project-specific guidance for AI agents working in this repo. User-level
 guidance lives in `~/.pi/agent/AGENTS.md`; keep repo-specific decisions here.
 
+Deferred/scoped future work lives in [TODO.md](TODO.md) (Google OAuth
+identity, Postgres + Alembic migration) — read it before proposing
+either; both are parked by choice, and the Postgres one is hands-on
+for the user.
+
 ## Decisions
 
 ### DAO transaction policy: flush only
